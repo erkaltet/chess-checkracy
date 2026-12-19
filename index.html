@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChessAccuracy</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:#262421;color:#eaeaea;min-height:100vh;display:flex;flex-direction:column}
+  button,select,input,textarea{font:inherit}
+  button{cursor:pointer}
+  header{background:#1e1c1a;border-bottom:1px solid #363430;padding:12px 16px;position:sticky;top:0;z-index:30}
+  .wrap{max-width:1280px;margin:0 auto}
+  .hrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+  .logo{display:flex;align-items:center;gap:10px}
+  .logo-badge{width:32px;height:32px;border-radius:8px;background:#81b64c;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:18px}
+  h1{font-size:16px;font-weight:800;margin:0;line-height:1}
+  .subtitle{font-size:11px;color:#9b9894;margin-top:3px}
+  .btn{padding:7px 14px;border-radius:8px;font-size:12px;font-weight:700;background:#312e2b;border:1px solid #45433f;color:#eaeaea}
+  .btn:hover{background:#3d3a36}
+  .btn-green{background:#81b64c;border-color:#81b64c;color:#fff}
+  .btn-green:hover{background:#95c761}
+  select.btn{appearance:none}
+  main{max-width:1280px;width:100%;margin:0 auto;padding:16px;display:grid;grid-template-columns:7fr 5fr;gap:16px;align-items:start;flex:1}
+  @media(max-width:1020px){main{grid-template-columns:1fr}}
+  .col{display:flex;flex-direction:column;gap:12px;min-width:0}
+  .playerbar{display:flex;align-items:center;justify-content:space-between;background:#211f1c;border:1px solid #363430;border-radius:12px;padding:8px 14px}
+  .pinfo{display:flex;align-items:center;gap:10px;min-width:0}
+  .avatar{width:28px;height:28px;border-radius:6px;background:#312e2b;border:1px solid #45433f;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;overflow:hidden;flex-shrink:0}
+  .avatar.light{background:#f0f0f0;color:#222}
+  .pname{font-size:14px;font-weight:700;color:#fff}
+  .pelo{font-size:12px;color:#9b9894}
+  .pest{font-size:11px;color:#81b64c;font-weight:600}
+  .accpill{padding:5px 10px;border-radius:8px;background:#312e2b;font-size:12px;font-weight:800;color:#fff;border:1px solid #45433f}
+  .boardrow{display:flex;gap:10px;align-items:stretch}
+  .evalwrap{width:24px;background:#403d39;border-radius:6px;overflow:hidden;position:relative;flex-shrink:0;border:1px solid #363430}
+  .evalfill{position:absolute;bottom:0;left:0;right:0;background:#f0f0f0;transition:height .35s}
+  .evalscore{position:absolute;left:0;right:0;text-align:center;font-size:9px;font-weight:800;z-index:2}
+  .boardbox{flex:1;max-width:720px;border-radius:12px;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.45);border:2px solid #363430;position:relative}
+  #board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);aspect-ratio:1;position:relative;user-select:none;touch-action:none}
+  .sq{display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer}
+  .sq.light{background:#eeeed2;color:#769656}.sq.dark{background:#769656;color:#eeeed2}
+  .sq.hl{box-shadow:inset 0 0 0 999px rgba(246,246,105,.55)}
+  .sq.sel{box-shadow:inset 0 0 0 999px rgba(129,182,76,.55)}
+  .sq.premove{box-shadow:inset 0 0 0 999px rgba(235,97,80,.55)}
+  .sq img{width:88%;height:88%;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.28))}
+  .coord{position:absolute;font-size:10px;font-weight:700;left:3px;top:2px}
+  .coord.file{left:auto;right:3px;top:auto;bottom:2px}
+  .dot{position:absolute;width:26%;height:26%;border-radius:50%;background:rgba(20,40,10,.28);pointer-events:none;z-index:2}
+  #arrow{position:absolute;inset:0;pointer-events:none;z-index:3;width:100%;height:100%}
+  #drag-ghost{position:fixed;width:68px;height:68px;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);filter:drop-shadow(0 8px 14px rgba(0,0,0,.45));display:none}
+  .controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .controls .btn{flex:1;min-width:52px;padding:9px 8px}
+  .card{background:#211f1c;border:1px solid #363430;border-radius:12px;padding:14px}
+  .card h2{font-size:13px;margin:0 0 10px;text-transform:uppercase;letter-spacing:.05em;color:#c9c6c1}
+  .muted{color:#9b9894;font-size:13px}.err{color:#fa7769}
+  .tabs{display:flex;border-bottom:1px solid #363430;margin:-14px -14px 12px}
+  .tabs button{flex:1;padding:12px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;background:transparent;border:none;color:#9b9894;border-bottom:2px solid transparent}
+  .tabs button.active{color:#fff;border-bottom-color:#81b64c;background:#2a2825}
+  .badge{display:inline-flex;align-items:center;gap:3px;min-width:20px;justify-content:center;border-radius:999px;color:#fff;font-size:11px;font-weight:800;padding:2px 6px}
+  #moves{max-height:340px;overflow:auto;display:grid;grid-template-columns:44px 1fr 1fr;gap:3px;font-size:14px}
+  #moves button{text-align:left;padding:6px 8px;border:none;background:transparent;color:#d4d1cc;border-radius:6px;font-weight:600}
+  #moves button:hover{background:#312e2b}#moves button.cur{background:rgba(129,182,76,.28);color:#fff}
+  #chart{width:100%;height:96px;background:#242220;border-radius:8px;cursor:pointer}
+  .sumgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center}
+  .sumbox{background:#1e1c1a;border:1px solid #3a3733;border-radius:12px;padding:12px}
+  .sumacc{font-size:26px;font-weight:900;color:#fff}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  td{padding:5px 8px}tr td:nth-child(2),tr td:nth-child(3){text-align:center;font-weight:800;color:#fff}
+  .hubtabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .hubtabs button{padding:12px 6px;border-radius:12px;background:#312e2b;border:1px solid #45433f;color:#eaeaea;font-weight:800;font-size:13px}
+  .hubtabs button:hover,.hubtabs button.active{background:#81b64c;border-color:#81b64c;color:#fff}
+  .item{width:100%;text-align:left;padding:11px 14px;border-radius:10px;background:#1a1917;border:1px solid #3a3733;color:#eaeaea;margin-bottom:8px}
+  .item:hover{border-color:rgba(129,182,76,.6);background:#242220}
+  .item b{color:#fff}.item .sub{font-size:12px;color:#9b9894;margin-top:2px}
+  .botrow{display:flex;align-items:center;gap:12px}
+  .botava{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;flex-shrink:0}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;display:none;align-items:center;justify-content:center;padding:16px}
+  .modal.open{display:flex}
+  .modal-card{background:#262421;border:1px solid #3f3c38;border-radius:16px;width:100%;max-width:560px;padding:20px;max-height:90vh;overflow:auto}
+  .modal-card h2{margin:0 0 4px;font-size:18px}
+  textarea,input[type=text]{width:100%;background:#1a1917;color:#eaeaea;border:1px solid #45433f;border-radius:8px;padding:10px;font-size:14px}
+  textarea{min-height:100px;resize:vertical}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .plat{flex:1;padding:10px;border-radius:8px;background:#312e2b;border:1px solid #45433f;color:#eaeaea;font-weight:700}
+  .plat.active{background:#81b64c;color:#fff;border-color:#81b64c}
+  #games{max-height:240px;overflow:auto;display:flex;flex-direction:column;gap:6px;margin-top:10px}
+  #games button{text-align:left;padding:9px 12px;border-radius:8px;background:#1a1917;border:1px solid #3a3733;color:#eaeaea;font-size:13px}
+  .engline{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:13px}
+  .engscore{min-width:48px;text-align:center;padding:3px 0;border-radius:6px;font-family:ui-monospace,monospace;font-weight:800;font-size:11px;background:#312e2b;color:#9b9894}
+  .engscore.pos{background:#eaeaea;color:#1e1c1a}.engscore.neg{background:#1e1c1a;color:#eaeaea;border:1px solid #45433f}
+  .overlay{position:absolute;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.5);padding:16px}
+  .overlay.open{display:flex}
+  .resultcard{background:#262421;border:1px solid #3f3c38;border-radius:16px;width:100%;max-width:300px;padding:20px;text-align:center;position:relative}
+  progress{width:100%;height:10px}
+  #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1e1c1a;border:1px solid #45433f;color:#fff;padding:10px 16px;border-radius:10px;z-index:99;display:none;font-size:13px;font-weight:600}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap hrow">
+    <div class="logo">
+      <div class="logo-badge">♞</div>
+      <div>
+        <h1>ChessAccuracy</h1>
+        <div class="subtitle" id="subtitle">Gratis dan lokal — Stockfish 19 jalan di browser kamu, tanpa server.</div>
+      </div>
+    </div>
+    <div class="row">
+      <button class="btn hidden" id="btn-back">← Back</button>
+      <button class="btn btn-green" id="btn-import">+ Import Game</button>
+      <select class="btn" id="lang"><option value="id" selected>ID</option><option value="en">EN</option></select>
+      <button class="btn" id="btn-flip">⇅ Flip Board</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="col">
+    <div class="playerbar">
+      <div class="pinfo">
+        <div class="avatar" id="top-avatar">B</div>
+        <div>
+          <div><span class="pname" id="top-name">Black</span> <span class="pelo" id="top-elo">(---)</span></div>
+          <div class="pest" id="top-est">Est. Rating: --</div>
+        </div>
+      </div>
+      <div class="accpill" id="top-acc">--%</div>
+    </div>
+
+    <div class="boardrow">
+      <div class="evalwrap">
+        <div class="evalfill" id="evalfill" style="height:50%"></div>
+        <div class="evalscore" id="eval-top" style="top:6px;color:#fff"></div>
+        <div class="evalscore" id="eval-bot" style="bottom:6px;color:#262421">0.0</div>
+      </div>
+      <div class="boardbox">
+        <div id="board"></div>
+        <div class="overlay" id="result-overlay">
+          <div class="resultcard">
+            <div style="font-size:26px" id="res-icon">🏆</div>
+            <h3 style="margin:4px 0;font-size:20px" id="res-title">You Won!</h3>
+            <div class="muted" id="res-sub" style="margin-bottom:14px">By Checkmate</div>
+            <button class="btn btn-green" id="btn-res-review" style="width:100%;padding:11px;margin-bottom:8px">★ Game Review</button>
+            <div class="row">
+              <button class="btn" id="btn-res-new" style="flex:1">New Bot</button>
+              <button class="btn" id="btn-res-rematch" style="flex:1">Rematch</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="playerbar">
+      <div class="pinfo">
+        <div class="avatar light" id="bot-avatar">W</div>
+        <div>
+          <div><span class="pname" id="bot-name">White</span> <span class="pelo" id="bot-elo">(---)</span></div>
+          <div class="pest" id="bot-est">Est. Rating: --</div>
+        </div>
+      </div>
+      <div class="accpill" id="bot-acc">--%</div>
+    </div>
+
+    <div class="controls">
+      <button class="btn" id="btn-start">⏮</button>
+      <button class="btn" id="btn-prev">◀</button>
+      <button class="btn" id="btn-play">▶</button>
+      <button class="btn" id="btn-next">▶|</button>
+      <label class="muted" style="flex:1;text-align:center"><input type="checkbox" id="chk-arrow" checked> Best arrow</label>
+    </div>
+
+    <div class="hubtabs" id="hub-tabs">
+      <button data-hub="puzzles">🧩 Puzzles</button>
+      <button data-hub="courses">📚 Courses</button>
+      <button data-hub="bots">🤖 Play Bots</button>
+    </div>
+    <div class="card hidden" id="hub-panel">
+      <h2 id="hub-title">Puzzles</h2>
+      <div id="hub-body"></div>
+    </div>
+  </section>
+
+  <section class="col">
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0" id="move-title">Starting Position</h2>
+        <span id="move-badge"></span>
+      </div>
+      <div class="muted" id="move-info" style="margin-top:8px">Klik <b>+ Import Game</b> (PGN, Chess.com, atau Lichess) untuk mulai review Stockfish, atau pilih <b>Puzzles / Courses / Play Bots</b>.</div>
+      <div class="muted" id="best-row" style="margin-top:6px"></div>
+      <svg id="chart" viewBox="0 0 400 96" preserveAspectRatio="none" style="margin-top:12px"></svg>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">Engine Lines</h2>
+        <span class="muted" id="engine-status">—</span>
+      </div>
+      <div id="engine-lines"></div>
+      <div class="row" style="margin-top:10px">
+        <select class="btn" id="depth">
+          <option value="12">Depth 12 (Low)</option>
+          <option value="15" selected>Depth 15 (Default)</option>
+          <option value="18">Depth 18 (High)</option>
+          <option value="21">Depth 21 (Max)</option>
+        </select>
+        <select class="btn" id="acc-mode" title="Mode akurasi">
+          <option value="site" selected>Akurasi: situs asli</option>
+          <option value="lichess">Akurasi: Lichess asli</option>
+          <option value="caps2">Akurasi: Chess.com CAPS2 ≈</option>
+          <option value="scale99">Akurasi: skala 99 lama</option>
+        </select>
+      </div>
+      <div class="muted" id="status" style="margin-top:8px">Engine belum dimuat</div>
+      <progress id="prog" value="0" max="100" class="hidden" style="margin-top:8px"></progress>
+    </div>
+
+    <div class="card" id="review-card">
+      <div class="tabs">
+        <button id="tab-summary" class="active">Summary</button>
+        <button id="tab-moves">Moves</button>
+      </div>
+      <div id="panel-summary">
+        <div class="sumgrid">
+          <div class="sumbox"><div class="muted" id="sum-name-w">White</div><div class="sumacc" id="sum-acc-w">--%</div><div class="pest" id="sum-rat-w">Est. --</div></div>
+          <div class="sumbox"><div class="muted" id="sum-name-b">Black</div><div class="sumacc" id="sum-acc-b">--%</div><div class="pest" id="sum-rat-b">Est. --</div></div>
+        </div>
+        <div class="muted" id="opening-label" style="margin:10px 0"></div>
+        <table id="cls-table"></table>
+      </div>
+      <div id="panel-moves" class="hidden"><div id="moves"><span class="muted">—</span></div></div>
+    </div>
+  </section>
+</main>
+
+<div class="modal" id="import-modal">
+  <div class="modal-card">
+    <div class="row" style="justify-content:space-between">
+      <h2>Import Game</h2>
+      <button class="btn" id="btn-close-modal">✕</button>
+    </div>
+    <div class="muted" style="margin-bottom:12px">Fetch game dari username, atau paste PGN langsung. Semua dianalisis lokal.</div>
+    <div class="row" style="margin-bottom:10px">
+      <button class="plat active" id="plat-chesscom">Chess.com</button>
+      <button class="plat" id="plat-lichess">Lichess</button>
+    </div>
+    <div class="row">
+      <input type="text" id="username" placeholder="Username" style="flex:1">
+      <button class="btn btn-green" id="btn-fetch">Fetch Games</button>
+    </div>
+    <div id="games"></div>
+    <hr style="border-color:#363430;margin:16px 0">
+    <textarea id="pgn" placeholder="Paste PGN di sini…"></textarea>
+    <button class="btn btn-green" id="btn-pgn" style="width:100%;padding:11px;margin-top:10px">Analyze PGN</button>
+  </div>
+</div>
+
+<img id="drag-ghost" alt="">
+<div id="toast"></div>
+
+<script src="vendor/chess.min.js"></script>
+<script src="accuracy.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const {winPct,classifyMove,playerAccuracy,estRating,lichessGameAccuracy,caps2Accuracy,scale99}=window.ChessAccuracy;
+const PIECE_VAL={p:100,n:320,b:330,r:500,q:900,k:0};
+const CLS={
+  brilliant:{sym:"!!",label:"Brilliant",color:"#1baca6"},
+  great:{sym:"!",label:"Great",color:"#5c8bb0"},
+  best:{sym:"★",label:"Best",color:"#96bc4b"},
+  excellent:{sym:"👍",label:"Excellent",color:"#96bc4b"},
+  good:{sym:"✓",label:"Good",color:"#95b776"},
+  book:{sym:"📖",label:"Book",color:"#a88865"},
+  inaccuracy:{sym:"?!",label:"Inaccuracy",color:"#f7c045"},
+  mistake:{sym:"?",label:"Mistake",color:"#e58f2a"},
+  blunder:{sym:"??",label:"Blunder",color:"#fa412d"}
+};
+const OPENINGS=[
+  ["e4 c6 d4 d5 e5","Caro-Kann Advance"],["e4 c6 d4 d5","Caro-Kann"],["e4 c6","Caro-Kann"],
+  ["e4 e6 d4 d5 e5","French Advance"],["e4 e6","French"],["d4 d5 Bf4","London System"],
+  ["e4 d5","Scandinavian"],["e4 c5 Nf3 Nc6 Bb5","Sicilian Rossolimo"],["e4 c5","Sicilian"],
+  ["e4 e5 Nf3 Nf6","Petrov"],["e4 e5 Nf3 Nc6 d4","Scotch"],["e4 e5 Nf3 Nc6 Bc4","Italian"],
+  ["e4 e5 Nf3 Nc6 Bb5","Ruy Lopez"],["d4 d5 c4","Queen's Gambit"],["d4 Nf6 c4 e6 Nf3 b6","Queen's Indian"],
+  ["d4 Nf6 c4 g6","King's Indian"],["d4 f5","Dutch"],["c4 e5","English"],["Nf3","Réti"],
+  ["e4 e5","King's Pawn"],["d4 d5","Queen's Pawn"],["e4","King's Pawn"],["d4","Queen's Pawn"]
+];
+function detectOpening(sans){
+  const s=sans.join(" ");let best=null;
+  for(const [m,n] of OPENINGS) if((s===m||s.startsWith(m+" "))&&(!best||m.length>best[0].length)) best=[m,n];
+  return best?best[1]:null;
+}
+const PUZZLES=[
+  {title:"Scholar Mate Finish",level:"Beginner • Mate in 1",fen:"r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4",solution:["Qxf7#"],hint:"Target f7, cuma dijaga King."},
+  {title:"Back Rank Strike",level:"Beginner • Mate in 1",fen:"6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1",solution:["Rd8#"],hint:"King hitam terjebak di belakang pionnya."},
+  {title:"Knight Fork",level:"Beginner • Fork",fen:"r3k3/8/8/3N4/8/8/8/4K3 w - - 0 1",solution:["Nc7+"],hint:"Lompat Knight ke c7, fork King dan Rook."},
+  {title:"Win the Rook",level:"Beginner • Capture",fen:"r3k3/8/8/8/8/8/Q3K3/8 w - - 0 1",solution:["Qxa8+"],hint:"Ambil Rook yang menggantung dengan check."},
+  {title:"Smothered Pattern",level:"Intermediate • Mate in 2",fen:"6rk/6pp/8/6N1/8/8/8/6K1 w - - 0 1",solution:["Nf7","Kg8","Nh6#"],hint:"Knight dulu, baru mate di h6."}
+];
+const COURSES=[
+  {title:"Caro-Kann Defense Basics",tag:"Opening",desc:"Jawaban solid lawan 1.e4, struktur pion kuat.",pgn:'[Event "Course: Caro-Kann"]\n\n1. e4 c6 2. d4 d5 3. e5 Bf5 4. Nf3 e6 5. Be2 c5 6. O-O Nc6'},
+  {title:"Italian Game Rapid Attack",tag:"Opening",desc:"Kembangkan cepat ke arah f7, kuasai tengah.",pgn:'[Event "Course: Italian"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d4 exd4 6. cxd4 Bb4+'},
+  {title:"The Opera Game",tag:"Tactics",desc:"Pengorbanan Queen Morphy yang legendaris.",pgn:'[Event "The Opera Game"]\n[White "Paul Morphy"]\n[Black "Duke Karl"]\n\n1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8#'},
+  {title:"Ruy Lopez",tag:"Opening",desc:"Opening klasik berebut kontrol e5.",pgn:'[Event "Course: Ruy Lopez"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7'},
+  {title:"Sicilian Najdorf",tag:"Opening",desc:"Pertahanan counterattacking lawan 1.e4.",pgn:'[Event "Course: Sicilian"]\n\n1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6'},
+  {title:"London System",tag:"System",desc:"Setup piramida solid lawan hampir semua jawaban.",pgn:'[Event "Course: London"]\n\n1. d4 d5 2. Bf4 Nf6 3. e3 e6 4. Nf3 Bd6 5. Bg3 O-O'}
+];
+const BOTS=[
+  {name:"Imut Rizzman",elo:250,depth:1,color:"#a88865",desc:"Bot pemula ramah. Tahu opening dasar."},
+  {name:"Mas Gatot",elo:750,depth:3,color:"#95b776",desc:"Tahu opening dasar dan capture."},
+  {name:"Mas Rusdi",elo:1200,depth:6,color:"#5c8bb0",desc:"Pemain klub solid, menghukum blunder."},
+  {name:"Mayjem Fuad",elo:1800,depth:10,color:"#e58f2a",desc:"Taktis tajam, kalkulasi kuat."},
+  {name:"Ambatron",elo:2400,depth:16,color:"#fa412d",desc:"Engine kejam rating tinggi."}
+];
+
+/* ===== Stockfish 19 Lite NNUE (lokal) ===== */
+let sf=null,sfReady=false,sfResolve=null,sfEval=0,sfBest=null,sfReadyCb=null,sfLines={},analyzing=false;
+function initStockfish(){
+  if(sf&&sfReady) return Promise.resolve(true);
+  return new Promise(resolve=>{
+    try{
+      sf=new Worker("vendor/stockfish-19-lite-single.js");
+      sf.onmessage=e=>{
+        const line=typeof e.data==="string"?e.data:"";
+        if(line==="uciok"){sfReady=true;$("status").textContent="Stockfish 19 Lite NNUE siap (lokal)";resolve(true);}
+        else if(line==="readyok"){if(sfReadyCb){const cb=sfReadyCb;sfReadyCb=null;cb();}}
+        else if(line.startsWith("info")&&line.includes("score ")){
+          const cp=line.match(/score cp (-?\d+)/),mate=line.match(/score mate (-?\d+)/);
+          const mpv=line.match(/\bmultipv (\d+)/),pv=line.match(/\bpv (.+)$/);
+          let ev=null,isMate=false,mateVal=0;
+          if(cp) ev=parseInt(cp[1],10);
+          else if(mate){isMate=true;mateVal=parseInt(mate[1],10);ev=mateVal>0?9999-mateVal*10:-9999-mateVal*10;}
+          if(ev!==null){
+            const idx=mpv?parseInt(mpv[1],10):1;
+            if(idx===1) sfEval=ev;
+            if(pv) sfLines[idx]={eval:ev,isMate,mateVal,pv:pv[1].trim().split(/\s+/).slice(0,4)};
+          }
+        }else if(line.startsWith("bestmove")){
+          const bm=line.split(" ")[1];
+          sfBest=(bm&&bm!=="(none)")?bm:null;
+          if(sfResolve){const cb=sfResolve;sfResolve=null;cb({eval:sfEval,bestMoveUci:sfBest,lines:sfLines});}
+        }
+      };
+      sf.onerror=()=>resolve(false);
+      sf.postMessage("uci");
+      setTimeout(()=>{if(!sfReady)resolve(false);},8000);
+    }catch(e){resolve(false);}
+  });
+}
+function analyzeFen(fen,depth,multiPV=1,movetime=null){
+  return new Promise(resolve=>{
+    if(!sf||!sfReady) return resolve(null);
+    sfEval=0;sfBest=null;sfLines={};
+    const turnSign=fen.split(" ")[1]==="w"?1:-1;
+    const moveTime=movetime||({12:400,15:700,18:1100,21:1600}[depth]||800);
+    let done=false;
+    const finish=res=>{
+      if(done)return;done=true;sfResolve=null;
+      if(!res) return resolve(null);
+      const lines={};
+      for(const k in res.lines){const d=res.lines[k];
+        lines[k]={eval:d.eval*turnSign,isMate:d.isMate,mateVal:d.mateVal*turnSign,pv:d.pv};}
+      resolve({eval:res.eval*turnSign,bestMoveUci:res.bestMoveUci,lines});
+    };
+    sf.postMessage("stop");
+    sfReadyCb=()=>{
+      sfResolve=finish;
+      sf.postMessage("setoption name MultiPV value "+multiPV);
+      sf.postMessage("position fen "+fen);
+      sf.postMessage(`go depth ${depth} movetime ${moveTime}`);
+      setTimeout(()=>{sf.postMessage("stop");finish({eval:sfEval,bestMoveUci:sfBest,lines:sfLines});},moveTime+1500);
+    };
+    sf.postMessage("isready");
+  });
+}
+function evalSimple(chess){
+  if(chess.in_checkmate()) return chess.turn()==="w"?-9999:9999;
+  if(chess.in_draw()||chess.in_stalemate()) return 0;
+  let s=0;
+  for(const row of chess.board()) for(const p of row) if(p){
+    let v=PIECE_VAL[p.type]; if("pnb".includes(p.type)) v+=10;
+    s+=p.color==="w"?v:-v;
+  }
+  return s;
+}
+function bestMoveSimple(fen){
+  const g=new Chess(fen),ms=g.moves({verbose:true});
+  if(!ms.length) return null;
+  const white=g.turn()==="w";let best=null,bs=white?-1e9:1e9;
+  for(const m of ms){g.move(m);const s=evalSimple(g);g.undo();
+    if(white?s>bs:s<bs){bs=s;best={...m,score:s};}}
+  return best;
+}
+function material(chess){
+  const t={w:0,b:0};
+  for(const row of chess.board()) for(const p of row) if(p&&p.type!=="k") t[p.color]+=PIECE_VAL[p.type];
+  return t;
+}
+/* suara synth lokal, tanpa aset Chess.com */
+let audioCtx=null;
+function playTone(freq,dur=0.07){
+  try{
+    audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+    const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.frequency.value=freq;o.type="sine";
+    g.gain.setValueAtTime(0.12,audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+dur);
+    o.connect(g).connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+dur);
+  }catch(e){}
+}
+const sfxMove=capture=>playTone(capture?320:520);
+
+/* ===== State ===== */
+let mode="home"; // home | review | bot | puzzle
+let fens=[new Chess().fen()],movesData=[],currentIdx=0,flipped=false;
+let meta={white:"White",black:"Black",whiteElo:"",blackElo:""};
+let accW=null,accB=null,estW=null,estB=null,lastOpening=null,runId=0,autoTimer=null;
+let game=null;           // bot/puzzle Chess instance
+let playerColor="w",activeBot=null,selected=null,legalTargets=[],premove=null,botThinking=false;
+let activePuzzle=null,puzzleStep=0,puzzleWrong=0;
+let importPlatform="chesscom",liveTimer=null,liveRun=0;
+
+function boardFen(){return game?game.fen():(fens[currentIdx]||fens[0]);}
+function lastMoveSquares(){
+  if(game){const h=game.history({verbose:true});if(h.length){const l=h[h.length-1];return[l.from,l.to];}return[];}
+  const mv=currentIdx>0?movesData[currentIdx-1]:null;
+  return mv?[mv.from,mv.to]:[];
+}
+function renderBoard(){
+  const g=new Chess(boardFen()),board=g.board(),el=$("board");
+  const hl=lastMoveSquares();
+  const mv=(!game&&currentIdx>0)?movesData[currentIdx-1]:null;
+  let html="";
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    const rr=flipped?7-r:r,cc=flipped?7-c:c;
+    const sq="abcdefgh"[cc]+(8-rr),p=board[rr][cc];
+    const cls=((rr+cc)%2===0?"light":"dark")+(hl.includes(sq)?" hl":"")
+      +(selected===sq?" sel":"")+((premove&&(premove.from===sq||premove.to===sq))?" premove":"");
+    const coord=(c===0?`<span class="coord">${8-rr}</span>`:"")
+      +(r===7?`<span class="coord file">${"abcdefgh"[cc]}</span>`:"");
+    const dot=legalTargets.includes(sq)?'<span class="dot"></span>':"";
+    const img=p?`<img src="vendor/pieces/${p.color}${p.type.toUpperCase()}.svg" alt="">`:"";
+    html+=`<div class="sq ${cls}" data-sq="${sq}">${coord}${dot}${img}</div>`;
+  }
+  if(mv&&mv.bestMove&&$("chk-arrow").checked&&mv.bestMove.from!==mv.from){
+    const xy=sq=>{let x="abcdefgh".indexOf(sq[0]),y=8-parseInt(sq[1],10);
+      if(flipped){x=7-x;y=7-y;}return[(x+.5)*12.5,(y+.5)*12.5];};
+    const[x1,y1]=xy(mv.bestMove.from),[x2,y2]=xy(mv.bestMove.to);
+    html+=`<svg id="arrow" viewBox="0 0 100 100" preserveAspectRatio="none">
+      <defs><marker id="ah" markerWidth="4" markerHeight="4" refX="2.5" refY="2" orient="auto">
+      <path d="M0,0 L4,2 L0,4 z" fill="rgba(129,182,76,.9)"/></marker></defs>
+      <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(129,182,76,.85)" stroke-width="2.2" marker-end="url(#ah)"/></svg>`;
+  }
+  el.innerHTML=html;
+  el.querySelectorAll(".sq").forEach(s=>{
+    s.addEventListener("pointerdown",e=>onPointerDown(e,s.dataset.sq));
+    s.addEventListener("click",()=>onSquare(s.dataset.sq));
+  });
+  const cp=mv?mv.evalAfter:(game?evalSimple(game):0);
+  const pct=Math.max(2,Math.min(98,winPct(cp)));
+  $("evalfill").style.height=(flipped?100-pct:pct)+"%";
+  const txt=Math.abs(cp)>=9000?(cp>0?"+M":"-M"):(cp/100).toFixed(1);
+  $("eval-top").textContent=flipped?txt:"";
+  $("eval-bot").textContent=flipped?"":txt;
+  const topBlack=!flipped;
+  $("top-name").textContent=topBlack?meta.black:meta.white;
+  $("bot-name").textContent=topBlack?meta.white:meta.black;
+  $("top-elo").textContent=`(${(topBlack?meta.blackElo:meta.whiteElo)||"---"})`;
+  $("bot-elo").textContent=`(${(topBlack?meta.whiteElo:meta.blackElo)||"---"})`;
+  $("top-avatar").textContent=topBlack?"B":"W";
+  $("bot-avatar").textContent=topBlack?"W":"B";
+  $("top-avatar").className="avatar"+(topBlack?"":" light");
+  $("bot-avatar").className="avatar"+(topBlack?" light":"");
+  $("top-acc").textContent=(topBlack?accB:accW)!=null?(topBlack?accB:accW).toFixed(1)+"%":"--%";
+  $("bot-acc").textContent=(topBlack?accW:accB)!=null?(topBlack?accW:accB).toFixed(1)+"%":"--%";
+  $("top-est").textContent="Est. Rating: "+((topBlack?estB:estW)??"--");
+  $("bot-est").textContent="Est. Rating: "+((topBlack?estW:estB)??"--");
+}
+function renderMoves(){
+  const el=$("moves");
+  if(!movesData.length){el.innerHTML='<span class="muted">—</span>';return;}
+  let html="";
+  for(let i=0;i<movesData.length;i+=2){
+    const w=movesData[i],b=movesData[i+1];
+    const btn=m=>m?`<button data-i="${m.index}" class="${currentIdx===m.index?"cur":""}"><span class="badge" style="background:${CLS[m.cls].color}">${CLS[m.cls].sym}</span> ${esc(m.san)}</button>`:"<span></span>";
+    html+=`<span class="muted" style="padding:6px 4px">${w.moveNum}.</span>${btn(w)}${btn(b)}`;
+  }
+  el.innerHTML=html;
+  el.querySelectorAll("button").forEach(b=>b.onclick=()=>goTo(+b.dataset.i));
+}
+function renderChart(){
+  const el=$("chart");
+  if(!movesData.length){el.innerHTML="";return;}
+  const n=movesData.length,y=cp=>96-(Math.max(2,Math.min(98,winPct(cp)))/100)*96;
+  const pts=movesData.map((m,i)=>`${(n===1?400:i/(n-1)*400).toFixed(1)},${y(m.evalAfter).toFixed(1)}`).join(" ");
+  const cx=currentIdx>0?(currentIdx-1)/Math.max(1,n-1)*400:0;
+  el.innerHTML=`<line x1="0" y1="48" x2="400" y2="48" stroke="#45433f" stroke-dasharray="3,3"/>
+    <polygon points="0,96 0,${y(0)} ${pts} 400,96" fill="#f0f0f0" fill-opacity="0.18"/>
+    <polyline points="${pts}" fill="none" stroke="#81b64c" stroke-width="2"/>
+    <line x1="${cx}" y1="0" x2="${cx}" y2="96" stroke="#f7c045" stroke-width="2"/>`;
+}
+$("chart").onclick=e=>{
+  if(!movesData.length)return;
+  const r=e.currentTarget.getBoundingClientRect();
+  goTo(Math.round((e.clientX-r.left)/r.width*(movesData.length-1))+1);
+};
+function goTo(idx){
+  currentIdx=Math.max(0,Math.min(movesData.length,idx));
+  const mv=currentIdx>0?movesData[currentIdx-1]:null;
+  if(!mv){
+    $("move-title").textContent="Starting Position";
+    $("move-badge").innerHTML="";
+    $("move-info").innerHTML=movesData.length?"Posisi awal. Pakai ▶ atau klik move.":"Klik <b>+ Import Game</b> (PGN, Chess.com, atau Lichess) untuk mulai review Stockfish, atau pilih <b>Puzzles / Courses / Play Bots</b>.";
+    $("best-row").textContent="";
+  }else{
+    $("move-title").textContent=`${mv.moveNum}.${mv.color==="b"?"..":""} ${mv.san}`;
+    $("move-badge").innerHTML=`<span class="badge" style="background:${CLS[mv.cls].color}">${CLS[mv.cls].sym} ${CLS[mv.cls].label}</span>`;
+    $("move-info").innerHTML=(mv.opening?`Opening: <b style="color:#81b64c">${esc(mv.opening)}</b><br>`:"")
+      +`${CLS[mv.cls].label} move (${esc(mv.san)}) · Eval ${(mv.evalAfter/100).toFixed(2)} · CPL ${mv.cpl}`;
+    $("best-row").innerHTML=(mv.bestMove&&mv.bestMove.san!==mv.san)
+      ?`Best move: <b style="color:#81b64c">${esc(mv.bestMove.san)}</b>`:"";
+  }
+  renderBoard();renderMoves();renderChart();scheduleLiveLines();
+}
+function renderSummary(){
+  if(!movesData.length)return;
+  const wpLossOf=(m,idx)=>{
+    const eBefore=idx===0?0:movesData[idx-1].evalAfter;
+    return Math.max(0,winPct(m.color==="w"?eBefore:-eBefore)-winPct(m.color==="w"?m.evalAfter:-m.evalAfter));
+  };
+  const byColor=c=>movesData.map((m,i)=>({cls:m.cls,wpLoss:wpLossOf(m,i)})).filter((_,i)=>movesData[i].color===c);
+  const m=$("acc-mode").value;
+  if(m==="lichess"){const r=lichessGameAccuracy([0,...movesData.map(x=>x.evalAfter)]);accW=r.w;accB=r.b;}
+  else if(m==="caps2"){accW=caps2Accuracy(byColor("w"));accB=caps2Accuracy(byColor("b"));}
+  else{accW=playerAccuracy(byColor("w"));accB=playerAccuracy(byColor("b"));
+    if(m==="scale99"){accW=scale99(accW);accB=scale99(accB);}}
+  estW=estRating(meta.whiteElo,accW);estB=estRating(meta.blackElo,accB);
+  $("sum-name-w").textContent=meta.white;$("sum-name-b").textContent=meta.black;
+  $("sum-acc-w").textContent=accW.toFixed(1)+"%";$("sum-acc-b").textContent=accB.toFixed(1)+"%";
+  $("sum-rat-w").textContent="Est. "+estW;$("sum-rat-b").textContent="Est. "+estB;
+  $("opening-label").textContent=lastOpening?"Opening: "+lastOpening:"";
+  const order=["brilliant","great","best","excellent","good","book","inaccuracy","mistake","blunder"];
+  $("cls-table").innerHTML=order.map(k=>{
+    const w=movesData.filter(x=>x.cls===k&&x.color==="w").length;
+    const b=movesData.filter(x=>x.cls===k&&x.color==="b").length;
+    return `<tr><td><span class="badge" style="background:${CLS[k].color}">${CLS[k].sym}</span> ${CLS[k].label}</td><td>${w}</td><td>${b}</td></tr>`;
+  }).join("");
+  renderBoard();
+}
+$("acc-mode").onchange=renderSummary;
+
+/* ===== Engine lines MultiPV ===== */
+function pvToSan(fen,uciMoves){
+  try{
+    const g=new Chess(fen),sans=[];
+    for(const u of uciMoves){
+      const m=g.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]});
+      if(!m)break;sans.push(m.san);
+    }
+    return sans;
+  }catch(e){return uciMoves;}
+}
+function scheduleLiveLines(){
+  if(analyzing||mode==="bot")return;
+  clearTimeout(liveTimer);
+  const run=++liveRun,fen=boardFen();
+  $("engine-status").textContent="Analyzing…";
+  liveTimer=setTimeout(async()=>{
+    if(run!==liveRun||analyzing)return;
+    const ok=await initStockfish();
+    if(run!==liveRun||analyzing)return;
+    let lines=null;
+    if(ok){const r=await analyzeFen(fen,15,3,800);if(r)lines=r.lines;}
+    if(run!==liveRun)return;
+    const labels=["Best","2nd","3rd"];
+    $("engine-lines").innerHTML=[1,2,3].map(i=>{
+      const d=lines&&lines[i];
+      if(!d||!d.pv.length) return `<div class="engline"><span class="engscore">--</span><span class="muted" style="width:36px">${labels[i-1]}</span><span class="muted">--</span></div>`;
+      const score=d.isMate?((d.mateVal>=0?"+M":"-M")+Math.abs(d.mateVal)):(d.eval>=0?"+":"")+(d.eval/100).toFixed(1);
+      const sans=pvToSan(fen,d.pv);
+      return `<div class="engline"><span class="engscore ${d.eval>=0?"pos":"neg"}">${score}</span><span style="width:36px;font-weight:700;color:${i===1?"#81b64c":"#9b9894"}">${labels[i-1]}</span><span><b style="color:#fff">${esc(sans[0]||"--")}</b> <span class="muted">${esc(sans.slice(1).join(" "))}</span></span></div>`;
+    }).join("");
+    $("engine-status").textContent="Live";
+  },250);
+}
+
+/* ===== Analisis game ===== */
+async function loadPGN(pgnText){
+  const myRun=++runId;stopAuto();game=null;activeBot=null;activePuzzle=null;
+  selected=null;legalTargets=[];premove=null;mode="review";
+  $("result-overlay").classList.remove("open");
+  $("btn-back").classList.remove("hidden");
+  const parser=new Chess();
+  if(!parser.load_pgn(pgnText,{sloppy:true})){toast("PGN tidak valid");return;}
+  const h=parser.header();
+  meta={white:h.White||"White",black:h.Black||"Black",whiteElo:h.WhiteElo||"",blackElo:h.BlackElo||""};
+  const verbose=parser.history({verbose:true});
+  if(!verbose.length){toast("PGN tidak ada move");return;}
+  const depth=parseInt($("depth").value,10);
+  analyzing=true;
+  $("status").textContent="Memuat Stockfish 19 lokal…";
+  const useSF=await initStockfish();
+  if(myRun!==runId){analyzing=false;return;}
+  if(!useSF)$("status").innerHTML='<span class="err">Worker gagal (file://?) — eval material lokal. Jalankan lewat http server.</span>';
+
+  const chess=new Chess();
+  movesData=[];fens=[chess.fen()];accW=accB=estW=estB=null;
+  let sans=[],prevEval=0,prevBest=null,outOfBook=false,opening=null;
+  const prog=$("prog");prog.classList.remove("hidden");prog.value=0;
+
+  for(let i=0;i<verbose.length;i++){
+    if(myRun!==runId){prog.classList.add("hidden");analyzing=false;return;}
+    const mv=verbose[i],fenBefore=chess.fen(),matB=material(chess);
+    const evalBefore=prevEval,bestBefore=prevBest||bestMoveSimple(fenBefore);
+    chess.move(mv);
+    const fenAfter=chess.fen(),matA=material(chess);
+    fens.push(fenAfter);sans.push(mv.san);
+    const op=detectOpening(sans);if(op)opening=op;
+    let evalAfter=evalSimple(chess),nextBest=null;
+    if(useSF&&!(i<2&&op)){
+      const r=await analyzeFen(fenAfter,depth);
+      if(myRun!==runId){prog.classList.add("hidden");analyzing=false;return;}
+      if(r){evalAfter=r.eval;
+        if(r.bestMoveUci){const g=new Chess(fenAfter);
+          const m=g.move({from:r.bestMoveUci.slice(0,2),to:r.bestMoveUci.slice(2,4),promotion:r.bestMoveUci[4]});
+          if(m)nextBest={...m,score:evalAfter};}}
+    }
+    const isBook=!outOfBook&&i<10&&!!op;
+    prevEval=evalAfter;prevBest=nextBest;
+    const cpl=Math.max(0,Math.round(mv.color==="w"?evalBefore-evalAfter:evalAfter-evalBefore));
+    const isBest=!isBook&&bestBefore&&mv.san===bestBefore.san;
+    const matDiff=(matA[mv.color]-matA[mv.color==="w"?"b":"w"])-(matB[mv.color]-matB[mv.color==="w"?"b":"w"]);
+    const moverAfter=mv.color==="w"?evalAfter:-evalAfter;
+    const wpLoss=Math.max(0,winPct(mv.color==="w"?evalBefore:-evalBefore)-winPct(moverAfter));
+    const cls=classifyMove({isBook,isBest,cpl,wpLoss,matDiff,moverEvalAfter:moverAfter,
+      captured:mv.captured,isCheck:mv.san.includes("+")});
+    if(["inaccuracy","mistake","blunder"].includes(cls))outOfBook=true;
+    movesData.push({index:i+1,moveNum:Math.floor(i/2)+1,color:mv.color,san:mv.san,
+      from:mv.from,to:mv.to,captured:mv.captured||null,evalAfter,cpl,cls,
+      bestMove:bestBefore?{san:bestBefore.san,from:bestBefore.from,to:bestBefore.to}:null,opening});
+    prog.value=Math.round((i+1)/verbose.length*100);
+    $("status").textContent=`${useSF?"Stockfish 19 D"+depth:"Local"} • ${prog.value}%`;
+  }
+  prog.classList.add("hidden");analyzing=false;
+  lastOpening=opening;
+  $("status").textContent=useSF?`Done (Stockfish 19 D${depth}, lokal)`:"Done (eval lokal)";
+  renderSummary();goTo(0);
+}
+
+/* ===== Import ===== */
+function toast(msg){
+  const el=$("toast");el.textContent=msg;el.style.display="block";
+  clearTimeout(el._t);el._t=setTimeout(()=>el.style.display="none",2800);
+}
+$("btn-import").onclick=()=>$("import-modal").classList.add("open");
+$("btn-close-modal").onclick=()=>$("import-modal").classList.remove("open");
+$("import-modal").addEventListener("click",e=>{if(e.target.id==="import-modal")e.target.classList.remove("open");});
+$("plat-chesscom").onclick=()=>setPlatform("chesscom");
+$("plat-lichess").onclick=()=>setPlatform("lichess");
+function setPlatform(p){
+  importPlatform=p;
+  $("plat-chesscom").classList.toggle("active",p==="chesscom");
+  $("plat-lichess").classList.toggle("active",p==="lichess");
+}
+$("btn-pgn").onclick=()=>{
+  const t=$("pgn").value.trim();
+  if(!t)return toast("Paste PGN dulu");
+  $("import-modal").classList.remove("open");loadPGN(t);
+};
+$("btn-fetch").onclick=async()=>{
+  const user=$("username").value.trim(),box=$("games");
+  if(!user)return toast("Isi username dulu");
+  box.innerHTML='<span class="muted">Loading…</span>';
+  try{
+    let games=[];
+    if(importPlatform==="lichess"){
+      const res=await fetch(`https://lichess.org/api/games/user/${encodeURIComponent(user)}?max=30&pgnInJson=true`,
+        {headers:{Accept:"application/x-ndjson"}});
+      if(!res.ok)throw new Error("HTTP "+res.status);
+      games=(await res.text()).trim().split("\n").filter(Boolean).map(l=>JSON.parse(l))
+        .map(g=>({pgn:g.pgn,label:`${g.players?.white?.user?.name||"White"} vs ${g.players?.black?.user?.name||"Black"} · ${g.speed||""}`}));
+    }else{
+      const ar=await(await fetch(`https://api.chess.com/pub/player/${encodeURIComponent(user)}/games/archives`)).json();
+      const archives=ar.archives||[];let all=[];
+      for(let i=archives.length-1;i>=0&&all.length<30;i--){
+        const d=await(await fetch(archives[i])).json();
+        all=all.concat((d.games||[]).slice().reverse());
+      }
+      games=all.slice(0,30).map(g=>({pgn:g.pgn,
+        label:`${g.white?.username||"White"} (${g.white?.rating||"?"}) vs ${g.black?.username||"Black"} (${g.black?.rating||"?"}) · ${g.time_class||""}`}));
+    }
+    if(!games.length){box.innerHTML='<span class="muted">Tidak ada game ditemukan.</span>';return;}
+    box.innerHTML="";
+    games.forEach(g=>{
+      const b=document.createElement("button");b.textContent=g.label;
+      b.onclick=()=>{$("import-modal").classList.remove("open");loadPGN(g.pgn);};
+      box.appendChild(b);
+    });
+  }catch(e){box.innerHTML=`<span class="err">Gagal fetch: ${esc(e.message)}</span>`;}
+};
+
+/* ===== Hub: Puzzles / Courses / Bots ===== */
+document.querySelectorAll("#hub-tabs button").forEach(b=>b.onclick=()=>openHub(b.dataset.hub));
+function openHub(kind){
+  document.querySelectorAll("#hub-tabs button").forEach(b=>b.classList.toggle("active",b.dataset.hub===kind));
+  const panel=$("hub-panel"),body=$("hub-body");
+  panel.classList.remove("hidden");
+  if(kind==="puzzles"){
+    $("hub-title").textContent="🧩 Puzzles";
+    body.innerHTML=PUZZLES.map((p,i)=>`<button class="item" data-puzzle="${i}"><b>${esc(p.title)}</b><div class="sub">${esc(p.level)}</div></button>`).join("");
+    body.querySelectorAll("[data-puzzle]").forEach(b=>b.onclick=()=>startPuzzle(+b.dataset.puzzle));
+  }else if(kind==="courses"){
+    $("hub-title").textContent="📚 Courses";
+    body.innerHTML=COURSES.map((c,i)=>`<button class="item" data-course="${i}"><b>${esc(c.title)}</b> <span class="badge" style="background:#81b64c">${esc(c.tag)}</span><div class="sub">${esc(c.desc)}</div></button>`).join("");
+    body.querySelectorAll("[data-course]").forEach(b=>b.onclick=()=>loadPGN(COURSES[+b.dataset.course].pgn));
+  }else{
+    $("hub-title").textContent="🤖 Play Bots";
+    body.innerHTML=BOTS.map((b,i)=>`
+      <button class="item" data-bot="${i}"><span class="botrow">
+        <span class="botava" style="background:${b.color}">${esc(b.name.split(" ").map(x=>x[0]).join(""))}</span>
+        <span><b>${esc(b.name)}</b> <span class="muted">(${b.elo})</span><div class="sub">${esc(b.desc)}</div></span>
+      </span></button>`).join("")
+      +`<div class="row" style="margin-top:6px">
+          <span class="muted">Main sebagai:</span>
+          <button class="btn" id="cfg-w">⚪ White</button>
+          <button class="btn" id="cfg-b">⚫ Black</button>
+        </div>`;
+    body.querySelectorAll("[data-bot]").forEach(b=>b.onclick=()=>startBot(+b.dataset.bot));
+    $("cfg-w").onclick=()=>{playerColor="w";toast("Main Putih");};
+    $("cfg-b").onclick=()=>{playerColor="b";toast("Main Hitam");};
+  }
+}
+function startPuzzle(i){
+  runId++;stopAuto();mode="puzzle";activeBot=null;
+  activePuzzle=PUZZLES[i];puzzleStep=0;puzzleWrong=0;
+  game=new Chess(activePuzzle.fen);
+  playerColor=game.turn();flipped=playerColor==="b";
+  selected=null;legalTargets=[];premove=null;
+  meta={white:playerColor==="w"?"Kamu":"Puzzle",black:playerColor==="b"?"Kamu":"Puzzle",whiteElo:"",blackElo:""};
+  accW=accB=estW=estB=null;movesData=[];fens=[game.fen()];
+  $("btn-back").classList.remove("hidden");
+  $("result-overlay").classList.remove("open");
+  $("move-title").textContent="🧩 "+activePuzzle.title;
+  $("move-badge").innerHTML="";
+  $("move-info").innerHTML=`${esc(activePuzzle.level)}<br>Hint: ${esc(activePuzzle.hint)}`;
+  $("best-row").textContent="";
+  renderBoard();renderMoves();renderChart();
+}
+function startBot(i){
+  runId++;stopAuto();mode="bot";activePuzzle=null;
+  activeBot=BOTS[i];
+  game=new Chess();flipped=playerColor==="b";
+  selected=null;legalTargets=[];premove=null;botThinking=false;
+  meta={white:playerColor==="w"?"Kamu":activeBot.name,black:playerColor==="b"?"Kamu":activeBot.name,
+        whiteElo:playerColor==="w"?"":activeBot.elo,blackElo:playerColor==="b"?"":activeBot.elo};
+  accW=accB=estW=estB=null;movesData=[];fens=[game.fen()];
+  $("btn-back").classList.remove("hidden");
+  $("result-overlay").classList.remove("open");
+  $("move-title").textContent="🤖 vs "+activeBot.name;
+  $("move-badge").innerHTML="";
+  $("move-info").textContent=activeBot.desc+" Klik atau drag bidak. Premove bisa saat bot mikir.";
+  $("best-row").textContent="";
+  renderBoard();renderMoves();renderChart();
+  if(playerColor==="b")botReply();
+}
+async function botReply(){
+  if(!game||game.game_over())return showBotResult();
+  botThinking=true;
+  $("move-info").textContent=activeBot.name+" mikir…";
+  const ok=await initStockfish();
+  let uci=null;
+  if(ok){const r=await analyzeFen(game.fen(),activeBot.depth,1,activeBot.depth<=3?250:700);uci=r&&r.bestMoveUci;}
+  if(mode!=="bot"||!game)return;
+  let m=null;
+  if(uci)m=game.move({from:uci.slice(0,2),to:uci.slice(2,4),promotion:uci[4]||"q"});
+  if(!m){const b=bestMoveSimple(game.fen());if(b)m=game.move(b);}
+  botThinking=false;
+  if(m)sfxMove(!!m.captured);
+  renderBoard();
+  if(game.game_over())return showBotResult();
+  $("move-info").textContent="Giliran kamu.";
+  if(premove){
+    const pm=premove;premove=null;
+    const mm=game.move({from:pm.from,to:pm.to,promotion:"q"});
+    if(mm){sfxMove(!!mm.captured);renderBoard();
+      if(game.game_over())return showBotResult();
+      return botReply();}
+    renderBoard();
+  }
+}
+function showBotResult(){
+  if(mode!=="bot"||!game||!game.game_over())return;
+  const mate=game.in_checkmate();
+  const playerWon=mate&&game.turn()!==playerColor;
+  $("res-icon").textContent=mate?(playerWon?"🏆":"💀"):"🤝";
+  $("res-title").textContent=mate?(playerWon?"You Won!":"You Lost"):"Draw";
+  $("res-sub").textContent=mate?"By Checkmate":"By draw / stalemate";
+  $("result-overlay").classList.add("open");
+  playTone(playerWon?880:220,0.25);
+}
+$("btn-res-review").onclick=()=>{
+  $("result-overlay").classList.remove("open");
+  if(game)loadPGN(game.pgn());
+};
+$("btn-res-rematch").onclick=()=>{
+  $("result-overlay").classList.remove("open");
+  if(activeBot)startBot(BOTS.indexOf(activeBot));
+};
+$("btn-res-new").onclick=()=>{
+  $("result-overlay").classList.remove("open");
+  openHub("bots");
+};
+$("btn-back").onclick=()=>{
+  runId++;stopAuto();mode="home";game=null;activeBot=null;activePuzzle=null;
+  selected=null;legalTargets=[];premove=null;movesData=[];fens=[new Chess().fen()];currentIdx=0;
+  meta={white:"White",black:"Black",whiteElo:"",blackElo:""};
+  accW=accB=estW=estB=null;flipped=false;
+  $("btn-back").classList.add("hidden");
+  $("result-overlay").classList.remove("open");
+  goTo(0);
+};
+
+/* ===== Interaksi board: klik, drag, premove, puzzle ===== */
+let dragFrom=null,dragMoved=false;
+function onPointerDown(e,sq){
+  if(!game)return;
+  const p=game.get(sq);
+  if(p&&p.color===playerColor&&(mode==="puzzle"||mode==="bot")){
+    dragFrom=sq;dragMoved=false;
+    const ghost=$("drag-ghost");
+    ghost.src=`vendor/pieces/${p.color}${p.type.toUpperCase()}.svg`;
+    const move=ev=>{
+      dragMoved=true;
+      ghost.style.display="block";
+      ghost.style.left=ev.clientX+"px";ghost.style.top=ev.clientY+"px";
+    };
+    const up=ev=>{
+      document.removeEventListener("pointermove",move);
+      document.removeEventListener("pointerup",up);
+      ghost.style.display="none";
+      if(dragMoved){
+        const el=document.elementFromPoint(ev.clientX,ev.clientY);
+        const target=el&&el.closest?el.closest(".sq"):null;
+        if(target&&target.dataset.sq!==sq){
+          selected=sq;
+          legalTargets=game.moves({square:sq,verbose:true}).map(m=>m.to);
+          onSquare(target.dataset.sq);
+          setTimeout(()=>dragMoved=false,50);
+        }
+      }
+      dragFrom=null;
+    };
+    document.addEventListener("pointermove",move);
+    document.addEventListener("pointerup",up);
+  }
+}
+function onSquare(sq){
+  if(dragMoved)return;
+  if(!game)return;
+  if(mode==="bot"&&game.turn()!==playerColor){
+    // premove
+    if(selected&&legalTargets.includes(sq)){
+      premove={from:selected,to:sq};selected=null;legalTargets=[];renderBoard();return;
+    }
+    const p=game.get(sq);
+    if(p&&p.color===playerColor){
+      selected=sq;
+      // target premove: semua kotak yang mungkin secara geometris — pakai legal dari posisi dibalik giliran tidak bisa,
+      // jadi izinkan semua kotak selain asal
+      legalTargets=[];
+      for(const f of "abcdefgh")for(let r=1;r<=8;r++)if(f+r!==sq)legalTargets.push(f+r);
+    }else{selected=null;legalTargets=[];premove=null;}
+    renderBoard();return;
+  }
+  if(game.game_over())return;
+  if(selected&&legalTargets.includes(sq)){
+    const from=selected;selected=null;legalTargets=[];
+    if(mode==="puzzle")return puzzleMove(from,sq);
+    const m=game.move({from,to:sq,promotion:"q"});
+    if(m){sfxMove(!!m.captured);renderBoard();
+      if(game.game_over())return showBotResult();
+      botReply();}
+    return;
+  }
+  const p=game.get(sq);
+  if(p&&p.color===playerColor&&game.turn()===playerColor){
+    selected=sq;
+    legalTargets=game.moves({square:sq,verbose:true}).map(m=>m.to);
+  }else{selected=null;legalTargets=[];}
+  renderBoard();
+}
+function puzzleMove(from,to){
+  const expected=activePuzzle.solution[puzzleStep];
+  const trial=new Chess(game.fen());
+  const m=trial.move({from,to,promotion:"q"});
+  if(!m)return;
+  if(m.san!==expected){
+    puzzleWrong++;playTone(200,0.15);
+    $("move-info").innerHTML=`<span class="err">Bukan itu. Coba lagi.</span><br>Hint: ${esc(activePuzzle.hint)}`;
+    renderBoard();return;
+  }
+  game.move({from,to,promotion:"q"});
+  sfxMove(!!m.captured);puzzleStep++;renderBoard();
+  if(puzzleStep>=activePuzzle.solution.length){
+    $("move-info").innerHTML=`<b style="color:#81b64c">Puzzle selesai!</b> Salah ${puzzleWrong}×.`;
+    playTone(880,0.25);return;
+  }
+  setTimeout(()=>{
+    const reply=activePuzzle.solution[puzzleStep];
+    const rm=game.move(reply);
+    if(rm)sfxMove(!!rm.captured);
+    puzzleStep++;renderBoard();
+    if(puzzleStep>=activePuzzle.solution.length)
+      $("move-info").innerHTML=`<b style="color:#81b64c">Puzzle selesai!</b> Salah ${puzzleWrong}×.`;
+  },450);
+}
+
+/* ===== Navigasi & lain-lain ===== */
+function stopAuto(){if(autoTimer){clearInterval(autoTimer);autoTimer=null;}$("btn-play").textContent="▶";}
+$("btn-start").onclick=()=>goTo(0);
+$("btn-prev").onclick=()=>goTo(currentIdx-1);
+$("btn-next").onclick=()=>goTo(currentIdx+1);
+$("btn-flip").onclick=()=>{flipped=!flipped;renderBoard();};
+$("chk-arrow").onchange=renderBoard;
+$("btn-play").onclick=()=>{
+  if(autoTimer)return stopAuto();
+  if(!movesData.length)return;
+  if(currentIdx>=movesData.length)goTo(0);
+  $("btn-play").textContent="⏸";
+  autoTimer=setInterval(()=>currentIdx<movesData.length?goTo(currentIdx+1):stopAuto(),900);
+};
+$("tab-summary").onclick=()=>switchTab(true);
+$("tab-moves").onclick=()=>switchTab(false);
+function switchTab(summary){
+  $("tab-summary").classList.toggle("active",summary);
+  $("tab-moves").classList.toggle("active",!summary);
+  $("panel-summary").classList.toggle("hidden",!summary);
+  $("panel-moves").classList.toggle("hidden",summary);
+}
+$("lang").onchange=e=>{
+  $("subtitle").textContent=e.target.value==="en"
+    ?"Free and local — Stockfish 19 runs in your browser, no server."
+    :"Gratis dan lokal — Stockfish 19 jalan di browser kamu, tanpa server.";
+};
+document.addEventListener("keydown",e=>{
+  if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  if(e.key==="ArrowRight")goTo(currentIdx+1);
+  if(e.key==="ArrowLeft")goTo(currentIdx-1);
+});
+
+renderBoard();renderChart();scheduleLiveLines();
+initStockfish();
+</script>
+</body>
+</html>
