@@ -67,7 +67,7 @@
   .sumacc{font-size:26px;font-weight:900;color:#fff}
   table{width:100%;border-collapse:collapse;font-size:14px}
   td{padding:5px 8px}tr td:nth-child(2),tr td:nth-child(3){text-align:center;font-weight:800;color:#fff}
-  .hubtabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .hubtabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
   .hubtabs button{padding:12px 6px;border-radius:12px;background:#312e2b;border:1px solid #45433f;color:#eaeaea;font-weight:800;font-size:13px}
   .hubtabs button:hover,.hubtabs button.active{background:#81b64c;border-color:#81b64c;color:#fff}
   .item{width:100%;text-align:left;padding:11px 14px;border-radius:10px;background:#1a1917;border:1px solid #3a3733;color:#eaeaea;margin-bottom:8px}
@@ -95,6 +95,11 @@
   progress{width:100%;height:10px}
   #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1e1c1a;border:1px solid #45433f;color:#fff;padding:10px 16px;border-radius:10px;z-index:99;display:none;font-size:13px;font-weight:600}
   .hidden{display:none!important}
+  .miniboard{display:grid;grid-template-columns:repeat(8,1fr);width:128px;aspect-ratio:1;border-radius:6px;overflow:hidden;flex-shrink:0}
+  .miniboard div{display:flex;align-items:center;justify-content:center}
+  .miniboard img{width:92%;height:92%}
+  .bar{height:8px;border-radius:99px;background:#3a3733;overflow:hidden}
+  .bar i{display:block;height:100%;background:#81b64c}
 </style>
 </head>
 <body>
@@ -175,6 +180,11 @@
       <button data-hub="puzzles">🧩 Puzzles</button>
       <button data-hub="courses">📚 Courses</button>
       <button data-hub="bots">🤖 Play Bots</button>
+      <button data-hub="brilliant">✨ Brilliant</button>
+      <button data-hub="stats">📊 Stats</button>
+      <button data-hub="explorer">🔭 Explorer</button>
+      <button data-hub="daily">🗓 Daily</button>
+      <button data-hub="retry">↩ Retry</button>
     </div>
     <div class="card hidden" id="hub-panel">
       <h2 id="hub-title">Puzzles</h2>
@@ -190,6 +200,11 @@
       </div>
       <div class="muted" id="move-info" style="margin-top:8px">Klik <b>+ Import Game</b> (PGN, Chess.com, atau Lichess) untuk mulai review Stockfish, atau pilih <b>Puzzles / Courses / Play Bots</b>.</div>
       <div class="muted" id="best-row" style="margin-top:6px"></div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn" id="btn-explore-pos">🔭 Explore posisi ini</button>
+        <button class="btn" id="btn-copy-fen">Copy FEN</button>
+        <button class="btn" id="btn-download-pgn">⬇ PGN</button>
+      </div>
       <svg id="chart" viewBox="0 0 400 96" preserveAspectRatio="none" style="margin-top:12px"></svg>
     </div>
 
@@ -262,6 +277,7 @@
 
 <script src="vendor/chess.min.js"></script>
 <script src="accuracy.js"></script>
+<script src="brilliant.js"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
@@ -421,7 +437,7 @@ let accW=null,accB=null,estW=null,estB=null,lastOpening=null,runId=0,autoTimer=n
 let game=null;           // bot/puzzle Chess instance
 let playerColor="w",activeBot=null,selected=null,legalTargets=[],premove=null,botThinking=false;
 let activePuzzle=null,puzzleStep=0,puzzleWrong=0;
-let importPlatform="chesscom",liveTimer=null,liveRun=0;
+let importPlatform="chesscom",liveTimer=null,liveRun=0,lastPgn="",scanRun=0;
 
 function boardFen(){return game?game.fen():(fens[currentIdx]||fens[0]);}
 function lastMoveSquares(){
@@ -522,6 +538,18 @@ function goTo(idx){
       +`${CLS[mv.cls].label} move (${esc(mv.san)}) · Eval ${(mv.evalAfter/100).toFixed(2)} · CPL ${mv.cpl}`;
     $("best-row").innerHTML=(mv.bestMove&&mv.bestMove.san!==mv.san)
       ?`Best move: <b style="color:#81b64c">${esc(mv.bestMove.san)}</b>`:"";
+    const coach={
+      brilliant:"Pengorbanan yang benar — materi dikasih, posisi tetap unggul. Ini yang dicari Brilliant Finder.",
+      great:"Move penentu yang mengubah arah game.",
+      best:"Pilihan engine nomor satu. Bersih.",
+      excellent:"Nyaris sempurna, kehilangan eval sangat kecil.",
+      good:"Move sehat, cuma sedikit di bawah yang terbaik.",
+      book:"Masih teori opening.",
+      inaccuracy:"Mulai meleset — di sini posisi mulai bocor pelan-pelan.",
+      mistake:"Kesalahan nyata, eval jatuh cukup dalam. Coba Retry move ini.",
+      blunder:"Blunder — eval runtuh. Wajib masuk daftar Retry."
+    }[mv.cls];
+    if(coach)$("move-info").innerHTML+=`<br><span style="color:#c9c6c1">🎓 ${coach}</span>`;
   }
   renderBoard();renderMoves();renderChart();scheduleLiveLines();
 }
@@ -588,7 +616,8 @@ function scheduleLiveLines(){
 }
 
 /* ===== Analisis game ===== */
-async function loadPGN(pgnText){
+async function loadPGN(pgnText,jumpTo=0){
+  lastPgn=pgnText;
   const myRun=++runId;stopAuto();game=null;activeBot=null;activePuzzle=null;
   selected=null;legalTargets=[];premove=null;mode="review";
   $("result-overlay").classList.remove("open");
@@ -647,7 +676,7 @@ async function loadPGN(pgnText){
   prog.classList.add("hidden");analyzing=false;
   lastOpening=opening;
   $("status").textContent=useSF?`Done (Stockfish 19 D${depth}, lokal)`:"Done (eval lokal)";
-  renderSummary();goTo(0);
+  renderSummary();goTo(jumpTo||0);
 }
 
 /* ===== Import ===== */
@@ -716,6 +745,11 @@ function openHub(kind){
     $("hub-title").textContent="📚 Courses";
     body.innerHTML=COURSES.map((c,i)=>`<button class="item" data-course="${i}"><b>${esc(c.title)}</b> <span class="badge" style="background:#81b64c">${esc(c.tag)}</span><div class="sub">${esc(c.desc)}</div></button>`).join("");
     body.querySelectorAll("[data-course]").forEach(b=>b.onclick=()=>loadPGN(COURSES[+b.dataset.course].pgn));
+  }else if(kind==="brilliant"){renderScanPanel("brilliant");
+  }else if(kind==="stats"){renderScanPanel("stats");
+  }else if(kind==="explorer"){renderExplorer();
+  }else if(kind==="daily"){renderDaily();
+  }else if(kind==="retry"){renderRetry();
   }else{
     $("hub-title").textContent="🤖 Play Bots";
     body.innerHTML=BOTS.map((b,i)=>`
@@ -828,7 +862,8 @@ let dragFrom=null,dragMoved=false;
 function onPointerDown(e,sq){
   if(!game)return;
   const p=game.get(sq);
-  if(p&&p.color===playerColor&&(mode==="puzzle"||mode==="bot")){
+  const effColor=mode==="explore"?game.turn():playerColor;
+  if(p&&p.color===effColor&&(mode==="puzzle"||mode==="bot"||mode==="explore"||mode==="retry")){
     dragFrom=sq;dragMoved=false;
     const ghost=$("drag-ghost");
     ghost.src=`vendor/pieces/${p.color}${p.type.toUpperCase()}.svg`;
@@ -860,6 +895,18 @@ function onPointerDown(e,sq){
 function onSquare(sq){
   if(dragMoved)return;
   if(!game)return;
+  if(mode==="explore"){
+    if(selected&&legalTargets.includes(sq)){
+      const m=game.move({from:selected,to:sq,promotion:"q"});
+      selected=null;legalTargets=[];
+      if(m){sfxMove(!!m.captured);renderBoard();scheduleLiveLines();refreshExplorer();}
+      return;
+    }
+    const p=game.get(sq);
+    if(p&&p.color===game.turn()){selected=sq;legalTargets=game.moves({square:sq,verbose:true}).map(m=>m.to);}
+    else{selected=null;legalTargets=[];}
+    renderBoard();return;
+  }
   if(mode==="bot"&&game.turn()!==playerColor){
     // premove
     if(selected&&legalTargets.includes(sq)){
@@ -878,7 +925,7 @@ function onSquare(sq){
   if(game.game_over())return;
   if(selected&&legalTargets.includes(sq)){
     const from=selected;selected=null;legalTargets=[];
-    if(mode==="puzzle")return puzzleMove(from,sq);
+    if(mode==="puzzle"||mode==="retry")return puzzleMove(from,sq);
     const m=game.move({from,to:sq,promotion:"q"});
     if(m){sfxMove(!!m.captured);renderBoard();
       if(game.game_over())return showBotResult();
@@ -905,7 +952,9 @@ function puzzleMove(from,to){
   game.move({from,to,promotion:"q"});
   sfxMove(!!m.captured);puzzleStep++;renderBoard();
   if(puzzleStep>=activePuzzle.solution.length){
-    $("move-info").innerHTML=`<b style="color:#81b64c">Puzzle selesai!</b> Salah ${puzzleWrong}×.`;
+    {const r=Math.max(100,(+localStorage.getItem("cc-puzzle-rating")||1200)+(puzzleWrong===0?10:puzzleWrong<3?5:-5));
+      localStorage.setItem("cc-puzzle-rating",r);
+      $("move-info").innerHTML=`<b style="color:#81b64c">Puzzle selesai!</b> Salah ${puzzleWrong}×. Rating puzzle: ${r}`;}
     playTone(880,0.25);return;
   }
   setTimeout(()=>{
@@ -914,7 +963,9 @@ function puzzleMove(from,to){
     if(rm)sfxMove(!!rm.captured);
     puzzleStep++;renderBoard();
     if(puzzleStep>=activePuzzle.solution.length)
-      $("move-info").innerHTML=`<b style="color:#81b64c">Puzzle selesai!</b> Salah ${puzzleWrong}×.`;
+      {const r=Math.max(100,(+localStorage.getItem("cc-puzzle-rating")||1200)+(puzzleWrong===0?10:puzzleWrong<3?5:-5));
+      localStorage.setItem("cc-puzzle-rating",r);
+      $("move-info").innerHTML=`<b style="color:#81b64c">Puzzle selesai!</b> Salah ${puzzleWrong}×. Rating puzzle: ${r}`;}
   },450);
 }
 
@@ -950,6 +1001,287 @@ document.addEventListener("keydown",e=>{
   if(e.key==="ArrowRight")goTo(currentIdx+1);
   if(e.key==="ArrowLeft")goTo(currentIdx-1);
 });
+
+/* ---------- Premium gratis: Brilliant Finder, Stats, Explorer, Daily, Retry ---------- */
+async function fetchUserGames(platform,user,limit){
+  const games=[];
+  if(platform==="chesscom"){
+    const arch=await(await fetch(`https://api.chess.com/pub/player/${encodeURIComponent(user)}/games/archives`)).json();
+    const urls=(arch.archives||[]).slice().reverse();
+    for(const u of urls){
+      if(games.length>=limit)break;
+      const d=await(await fetch(u)).json();
+      for(const g of (d.games||[]).slice().reverse()){
+        if(games.length>=limit)break;
+        if(!g.pgn)continue;
+        const eco=(g.pgn.match(/\[ECOUrl "[^"]*\/openings\/([^"]+)"\]/)||[])[1];
+        games.push({pgn:g.pgn,white:g.white.username,black:g.black.username,
+          whiteElo:g.white.rating,blackElo:g.black.rating,url:g.url,
+          date:new Date(g.end_time*1000),timeClass:g.time_class,
+          result:g.white.result==="win"?"1-0":g.black.result==="win"?"0-1":"1/2-1/2",
+          accW:g.accuracies?g.accuracies.white:null,accB:g.accuracies?g.accuracies.black:null,
+          opening:eco?eco.replace(/-/g," "):"Unknown"});
+      }
+    }
+  }else{
+    const res=await fetch(`https://lichess.org/api/games/user/${encodeURIComponent(user)}?max=${limit}&pgnInJson=true&opening=true`,
+      {headers:{Accept:"application/x-ndjson"}});
+    const text=await res.text();
+    for(const line of text.trim().split("\n")){
+      if(!line)continue;
+      const g=JSON.parse(line);
+      if(!g.pgn)continue;
+      games.push({pgn:g.pgn,
+        white:(g.players.white.user&&g.players.white.user.name)||"Anonymous",
+        black:(g.players.black.user&&g.players.black.user.name)||"Anonymous",
+        whiteElo:g.players.white.rating,blackElo:g.players.black.rating,
+        url:"https://lichess.org/"+g.id,date:new Date(g.createdAt),timeClass:g.speed,
+        result:g.winner==="white"?"1-0":g.winner==="black"?"0-1":"1/2-1/2",
+        accW:null,accB:null,opening:(g.opening&&g.opening.name)||"Unknown"});
+    }
+  }
+  return games;
+}
+function miniBoard(fen,from,to){
+  const rows=fen.split(" ")[0].split("/");
+  let html='<div class="miniboard">';
+  for(let r=0;r<8;r++){
+    let f=0;
+    for(const ch of rows[r]){
+      if(/\d/.test(ch)){for(let k=0;k<+ch;k++){const sq="abcdefgh"[f]+(8-r);
+        html+=`<div style="background:${sq===from||sq===to?"#f7ec74":((r+f)%2?"#769656":"#eeeed2")}"></div>`;f++;}}
+      else{const sq="abcdefgh"[f]+(8-r);
+        const piece=(ch===ch.toUpperCase()?"w":"b")+ch.toUpperCase();
+        html+=`<div style="background:${sq===from||sq===to?"#f7ec74":((r+f)%2?"#769656":"#eeeed2")}"><img src="vendor/pieces/${piece}.svg" alt=""></div>`;f++;}
+    }
+  }
+  return html+"</div>";
+}
+function renderScanPanel(kind){
+  $("hub-title").textContent=kind==="brilliant"?"✨ Brilliant Finder":"📊 Advanced Stats";
+  const saved=localStorage.getItem("cc-user")||"";
+  $("hub-body").innerHTML=`
+    <div class="sub" style="margin-bottom:10px">${kind==="brilliant"
+      ?"Sapu game kamu, saring pola pengorbanan, konfirmasi Stockfish 19 lokal. Gratis, tanpa Diamond."
+      :"Statistik dari game publik kamu: hasil, warna, opening, time control, akurasi."}</div>
+    <div class="row">
+      <select id="scan-platform" style="flex:1"><option value="chesscom">Chess.com</option><option value="lichess">Lichess</option></select>
+      <input id="scan-user" placeholder="Username" value="${esc(saved)}" style="flex:2">
+    </div>
+    <div class="row" style="margin-top:8px">
+      <select id="scan-limit" style="flex:1">
+        <option value="30">30 game terakhir</option>
+        <option value="100" selected>100 game terakhir</option>
+        <option value="300">300 game terakhir</option>
+      </select>
+      <button class="btn primary" id="scan-go" style="flex:1">Scan</button>
+      <button class="btn hidden" id="scan-stop">Stop</button>
+    </div>
+    <div id="scan-progress" class="sub" style="margin-top:10px"></div>
+    <div id="scan-results" style="margin-top:10px;display:flex;flex-direction:column;gap:8px"></div>`;
+  $("scan-go").onclick=()=>kind==="brilliant"?runBrilliantScan():runStatsScan();
+  $("scan-stop").onclick=()=>{scanRun++;$("scan-progress").textContent="Scan dihentikan.";$("scan-stop").classList.add("hidden");};
+}
+async function scanSetup(){
+  const platform=$("scan-platform").value,user=$("scan-user").value.trim(),limit=+$("scan-limit").value;
+  if(!user){toast("Isi username dulu");return null;}
+  localStorage.setItem("cc-user",user);
+  const run=++scanRun;
+  $("scan-stop").classList.remove("hidden");
+  $("scan-results").innerHTML="";
+  $("scan-progress").textContent="Mengambil game…";
+  let games;
+  try{games=await fetchUserGames(platform,user,limit);}
+  catch(e){$("scan-progress").textContent="Gagal mengambil game. Cek username / koneksi.";return null;}
+  if(run!==scanRun)return null;
+  if(!games.length){$("scan-progress").textContent="Tidak ada game ditemukan untuk username itu.";return null;}
+  return {platform,user,games,run};
+}
+async function runBrilliantScan(){
+  const ctx=await scanSetup();if(!ctx)return;
+  const {user,games,run}=ctx;
+  const candidates=[];
+  games.forEach((g,gi)=>{
+    for(const c of BrilliantFinder.findCandidates(g.pgn,user))candidates.push({...c,game:g});
+  });
+  $("scan-progress").textContent=`${games.length} game disapu, ${candidates.length} kandidat pengorbanan. Konfirmasi Stockfish…`;
+  const found=[];
+  for(let i=0;i<candidates.length;i++){
+    if(run!==scanRun)return;
+    const c=candidates[i];
+    $("scan-progress").textContent=`Konfirmasi kandidat ${i+1}/${candidates.length} · ketemu ${found.length} brilliant`;
+    const before=await engineEval(c.fenBefore,15,500);
+    const after=await engineEval(c.fenAfter,15,500);
+    const moverBefore=c.color==="w"?before.cp:-before.cp;
+    const moverAfter=c.color==="w"?after.cp:-after.cp;
+    const wpBefore=ChessAccuracy.winPct(moverBefore),wpAfter=ChessAccuracy.winPct(moverAfter);
+    const wpLoss=Math.max(0,wpBefore-wpAfter);
+    const isBest=before.bestMove&&before.bestMove.from===c.from&&before.bestMove.to===c.to;
+    if((isBest||wpLoss<=1.2)&&wpLoss<=2.5&&moverAfter>=-100&&wpBefore<=93){
+      found.push({...c,wpLoss:Math.round(wpLoss*10)/10,evalAfter:moverAfter});
+      renderBrilliantResults(found,user);
+    }
+  }
+  $("scan-stop").classList.add("hidden");
+  $("scan-progress").textContent=`Selesai: ${found.length} brilliant dari ${games.length} game (${candidates.length} kandidat dicek engine).`;
+  if(!found.length)$("scan-results").innerHTML='<div class="sub">Belum ada brilliant terkonfirmasi di rentang ini. Coba rentang lebih besar.</div>';
+}
+function renderBrilliantResults(found,user){
+  const box=$("scan-results");
+  box.innerHTML=found.map((c,i)=>{
+    const g=c.game,opp=c.color==="w"?g.black:g.white;
+    return `<button class="item" data-br="${i}"><span style="display:flex;gap:12px;align-items:center">
+      ${miniBoard(c.fenAfter,c.from,c.to)}
+      <span><b style="color:#1baca6">!! ${esc(c.san)}</b> <span class="badge" style="background:#1baca6">${esc(c.category)}</span>
+      <div class="sub">vs ${esc(opp)} · ${g.date.toLocaleDateString()} · ${esc(g.timeClass||"")} · move ${c.moveNum}</div>
+      <div class="sub">Korban ±${c.netLoss}cp · eval sesudahnya ${c.evalAfter>=0?"+":""}${(c.evalAfter/100).toFixed(1)}</div></span>
+    </span></button>`;
+  }).join("");
+  box.querySelectorAll("[data-br]").forEach(b=>b.onclick=()=>{
+    const c=found[+b.dataset.br];
+    loadPGN(c.game.pgn,c.moveIndex);
+  });
+}
+async function runStatsScan(){
+  const ctx=await scanSetup();if(!ctx)return;
+  const {user,games}=ctx,u=user.toLowerCase();
+  let W=0,D=0,L=0,accSum=0,accN=0,oppSum=0,oppN=0;
+  const byColor={w:[0,0,0],b:[0,0,0]},byTc={},byOpening={};
+  for(const g of games){
+    const isW=g.white.toLowerCase()===u,isB=g.black.toLowerCase()===u;
+    if(!isW&&!isB)continue;
+    const col=isW?"w":"b";
+    const score=g.result==="1/2-1/2"?0.5:(g.result==="1-0")===isW?1:0;
+    if(score===1){W++;byColor[col][0]++;}else if(score===0.5){D++;byColor[col][1]++;}else{L++;byColor[col][2]++;}
+    const acc=isW?g.accW:g.accB;
+    if(acc!=null){accSum+=acc;accN++;}
+    const opp=isW?g.blackElo:g.whiteElo;
+    if(opp){oppSum+=opp;oppN++;}
+    const tc=g.timeClass||"other";byTc[tc]=byTc[tc]||[0,0,0];byTc[tc][score===1?0:score===0.5?1:2]++;
+    const op=g.opening||"Unknown";byOpening[op]=byOpening[op]||{n:0,score:0};byOpening[op].n++;byOpening[op].score+=score;
+  }
+  const n=W+D+L,pct=x=>n?Math.round(x/n*100):0;
+  const row=(label,a)=>`<div class="row" style="justify-content:space-between"><span>${esc(label)}</span>
+    <span class="muted">${a[0]}W ${a[1]}D ${a[2]}L · ${a[0]+a[1]+a[2]?Math.round((a[0]+a[1]/2)/(a[0]+a[1]+a[2])*100):0}%</span></div>`;
+  const openings=Object.entries(byOpening).filter(([,v])=>v.n>=2).sort((a,b)=>b[1].n-a[1].n).slice(0,8);
+  $("scan-progress").textContent=`${n} game ${user}`;
+  $("scan-stop").classList.add("hidden");
+  $("scan-results").innerHTML=`
+    <div class="item"><b>Hasil: ${W}W ${D}D ${L}L</b> <span class="muted">(${pct(W+D/2)}% skor)</span>
+      <div class="bar" style="margin-top:8px"><i style="width:${pct(W+D/2)}%"></i></div>
+      <div class="sub" style="margin-top:8px">${accN?`Akurasi rata-rata ${Math.round(accSum/accN*10)/10}% dari ${accN} game ter-review · `:""}${oppN?`Lawan rata-rata ${Math.round(oppSum/oppN)}`:""}</div></div>
+    <div class="item"><b>Per warna</b>${row("⚪ White",byColor.w)}${row("⚫ Black",byColor.b)}</div>
+    <div class="item"><b>Per time control</b>${Object.entries(byTc).map(([k,a])=>row(k,a)).join("")}</div>
+    <div class="item"><b>Opening tersering</b>${openings.length?openings.map(([k,v])=>
+      `<div class="row" style="justify-content:space-between"><span>${esc(k)}</span><span class="muted">${v.n} game · ${Math.round(v.score/v.n*100)}%</span></div>`).join(""):'<div class="sub">Belum cukup data.</div>'}</div>`;
+}
+let explorerDb="masters";
+function renderExplorer(){
+  $("hub-title").textContent="🔭 Opening Explorer";
+  $("hub-body").innerHTML=`
+    <div class="sub" style="margin-bottom:10px">Database Lichess/Master. Klik move untuk menjelajah; papan bebas dimainkan dua warna.</div>
+    <div class="row">
+      <select id="exp-db" style="flex:1"><option value="lichess">Lichess games</option><option value="masters">Master games</option></select>
+      <button class="btn" id="exp-undo">↩ Undo</button>
+      <button class="btn" id="exp-reset">Reset</button>
+    </div>
+    <div id="exp-results" style="margin-top:10px;display:flex;flex-direction:column;gap:8px"></div>`;
+  $("exp-db").value=explorerDb;
+  $("exp-db").onchange=e=>{explorerDb=e.target.value;refreshExplorer();};
+  $("exp-undo").onclick=()=>{game.undo();selected=null;legalTargets=[];renderBoard();scheduleLiveLines();refreshExplorer();};
+  $("exp-reset").onclick=()=>{game=new Chess();mode="explore";selected=null;legalTargets=[];renderBoard();scheduleLiveLines();refreshExplorer();};
+  if(mode!=="explore"){mode="explore";game=new Chess(boardFen());playerColor=game.turn();}
+  renderBoard();refreshExplorer();
+}
+async function refreshExplorer(){
+  const box=$("exp-results");if(!box)return;
+  box.innerHTML='<div class="sub">Memuat database…</div>';
+  try{
+    const fen=encodeURIComponent(game.fen());
+    const d=await(await fetch(`https://explorer.lichess.ovh/${explorerDb}?fen=${fen}&topGames=0&recentGames=0`)).json();
+    const total=(d.white||0)+(d.draws||0)+(d.black||0);
+    const opening=d.opening?`${d.opening.eco} ${d.opening.name}`:"Posisi di luar buku";
+    box.innerHTML=`<div class="sub">${esc(opening)} · ${total.toLocaleString()} game</div>`+
+      (d.moves||[]).slice(0,10).map(m=>{
+        const t=m.white+m.draws+m.black;
+        return `<button class="item" data-exp="${esc(m.uci)}"><span class="row" style="justify-content:space-between">
+          <b>${esc(m.san)}</b><span class="muted">${t.toLocaleString()} game</span></span>
+          <span class="sub">⚪ ${Math.round(m.white/t*100)}% · 🤝 ${Math.round(m.draws/t*100)}% · ⚫ ${Math.round(m.black/t*100)}%</span></button>`;
+      }).join("")||'<div class="sub">Tidak ada data untuk posisi ini.</div>';
+    box.querySelectorAll("[data-exp]").forEach(b=>b.onclick=()=>{
+      const u=b.dataset.exp;
+      const m=game.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||"q"});
+      if(m){sfxMove(!!m.captured);selected=null;legalTargets=[];renderBoard();scheduleLiveLines();refreshExplorer();}
+    });
+  }catch(e){box.innerHTML='<div class="sub">Explorer gagal dimuat. Cek koneksi.</div>';}
+}
+async function renderDaily(){
+  $("hub-title").textContent="🗓 Daily Puzzle";
+  const rating=+localStorage.getItem("cc-puzzle-rating")||1200;
+  $("hub-body").innerHTML=`<div class="sub">Puzzle harian Lichess, gratis. Rating puzzle lokal kamu: <b>${rating}</b></div>
+    <div id="daily-status" class="sub" style="margin-top:8px">Memuat puzzle hari ini…</div>`;
+  try{
+    const d=await(await fetch("https://lichess.org/api/puzzle/daily")).json();
+    const parser=new Chess();
+    parser.load_pgn(d.game.pgn,{sloppy:true});
+    const hist=parser.history({verbose:true});
+    const g=new Chess();
+    for(let i=0;i<d.puzzle.initialPly;i++)g.move(hist[i]);
+    const solution=[];
+    const sim=new Chess(g.fen());
+    for(const u of d.puzzle.solution){
+      const m=sim.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||"q"});
+      if(m)solution.push(m.san);
+    }
+    runId++;stopAuto();mode="puzzle";activeBot=null;
+    game=g;playerColor=game.turn();orientation=playerColor;
+    activePuzzle={title:"Daily Puzzle",level:"Rating "+d.puzzle.rating,hint:"Cari move terbaik.",solution};
+    puzzleStep=0;puzzleWrong=0;selected=null;legalTargets=[];premove=null;
+    movesData=[];fens=[game.fen()];summary=null;
+    $("white-name").textContent=playerColor==="w"?"Kamu":"Lichess";
+    $("black-name").textContent=playerColor==="b"?"Kamu":"Lichess";
+    $("white-elo").textContent=$("black-elo").textContent="";
+    $("white-acc").textContent=$("black-acc").textContent="—";
+    $("white-est").textContent=$("black-est").textContent="";
+    $("move-info").innerHTML=`<b>Daily Puzzle</b> (rating ${d.puzzle.rating}) — ${playerColor==="w"?"Putih":"Hitam"} jalan.`;
+    $("best-row").innerHTML="";
+    $("daily-status").textContent="Puzzle dimuat di papan. Mainkan move terbaikmu.";
+    renderBoard();scheduleLiveLines();
+  }catch(e){$("daily-status").textContent="Gagal memuat daily puzzle. Cek koneksi.";}
+}
+function renderRetry(){
+  $("hub-title").textContent="↩ Retry Mistakes";
+  const bad=movesData.map((m,i)=>({m,i})).filter(x=>["inaccuracy","mistake","blunder"].includes(x.m.cls));
+  if(!bad.length){
+    $("hub-body").innerHTML='<div class="sub">Belum ada mistake untuk di-retry. Import dan review satu game dulu, daftarnya muncul di sini.</div>';
+    return;
+  }
+  $("hub-body").innerHTML='<div class="sub" style="margin-bottom:10px">Main ulang posisi sebelum kesalahanmu. Temukan move terbaiknya.</div>'+
+    bad.map(({m,i})=>`<button class="item" data-retry="${i}">
+      <b style="color:${CLS[m.cls].color}">${CLS[m.cls].icon} ${m.color==="w"?Math.ceil((i+1)/2)+".":Math.ceil((i+1)/2)+"…"} ${esc(m.san)}</b>
+      <span class="badge" style="background:${CLS[m.cls].color}">${CLS[m.cls].label}</span>
+      <div class="sub">Kehilangan ${m.cpl}cp · klik untuk coba lagi</div></button>`).join("");
+  $("hub-body").querySelectorAll("[data-retry]").forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.retry,m=movesData[i];
+    if(!m.bestMove)return;
+    runId++;stopAuto();mode="retry";activeBot=null;
+    game=new Chess(fens[i]);playerColor=m.color;orientation=m.color;
+    activePuzzle={title:"Retry",level:"",hint:"Move terbaik bukan "+m.san,solution:[m.bestMove.san]};
+    puzzleStep=0;puzzleWrong=0;selected=null;legalTargets=[];premove=null;
+    $("move-info").innerHTML=`<b>Retry:</b> ${m.color==="w"?"Putih":"Hitam"} jalan. Kemarin kamu main ${esc(m.san)} — temukan yang lebih baik.`;
+    $("best-row").innerHTML="";
+    renderBoard();scheduleLiveLines();
+  });
+}
+$("btn-explore-pos").onclick=()=>openHub("explorer");
+$("btn-copy-fen").onclick=async()=>{try{await navigator.clipboard.writeText(boardFen());toast("FEN tersalin");}catch(e){toast(boardFen());}};
+$("btn-download-pgn").onclick=()=>{
+  const pgn=lastPgn||game.pgn();
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([pgn],{type:"text/plain"}));
+  a.download="chess-checkracy.pgn";a.click();
+  URL.revokeObjectURL(a.href);
+};
 
 renderBoard();renderChart();scheduleLiveLines();
 initStockfish();

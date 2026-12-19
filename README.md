@@ -67,3 +67,15 @@ Kode aplikasi di `index.html` bebas dipakai/diubah.
   cuma skalanya digeser.
 - `vendor/pieces/*.svg` — set bidak Cburnett oleh Colin M.L. Burnett
   (GFDL / BSD, via Lichess lila), pengganti glyph dan bukan aset Chess.com.
+
+## Fitur premium gratis (tanpa server)
+
+- **Brilliant Finder**: sapu game Chess.com/Lichess dari username, saring pola
+  pengorbanan (SEE) tanpa engine, konfirmasi Stockfish 19 lokal.
+- **Advanced Stats**: hasil, per warna, per time control, opening tersering,
+  akurasi rata-rata (bila API menyediakan).
+- **Opening Explorer**: database master Lichess, klik move untuk menjelajah,
+  papan bebas dua warna.
+- **Daily Puzzle** Lichess + rating puzzle lokal.
+- **Retry Mistakes**: main ulang posisi sebelum inaccuracy/mistake/blunder.
+- Penjelasan coach per move, copy FEN, download PGN, explore posisi review.
