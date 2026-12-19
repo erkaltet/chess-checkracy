@@ -392,6 +392,13 @@ function analyzeFen(fen,depth,multiPV=1,movetime=null){
     sf.postMessage("isready");
   });
 }
+let sfChain=Promise.resolve(),scanning=false;
+function analyzeFenQueued(fen,depth,multiPV=1,movetime=null){
+  const job=()=>analyzeFen(fen,depth,multiPV,movetime);
+  const p=sfChain.then(job,job);
+  sfChain=p.catch(()=>{});
+  return p;
+}
 function evalSimple(chess){
   if(chess.in_checkmate()) return chess.turn()==="w"?-9999:9999;
   if(chess.in_draw()||chess.in_stalemate()) return 0;
@@ -592,7 +599,7 @@ function pvToSan(fen,uciMoves){
   }catch(e){return uciMoves;}
 }
 function scheduleLiveLines(){
-  if(analyzing||mode==="bot")return;
+  if(analyzing||scanning||mode==="bot")return;
   clearTimeout(liveTimer);
   const run=++liveRun,fen=boardFen();
   $("engine-status").textContent="Analyzing…";
@@ -1080,7 +1087,7 @@ function renderScanPanel(kind){
     <div id="scan-progress" class="sub" style="margin-top:10px"></div>
     <div id="scan-results" style="margin-top:10px;display:flex;flex-direction:column;gap:8px"></div>`;
   $("scan-go").onclick=()=>kind==="brilliant"?runBrilliantScan():runStatsScan();
-  $("scan-stop").onclick=()=>{scanRun++;$("scan-progress").textContent="Scan dihentikan.";$("scan-stop").classList.add("hidden");};
+  $("scan-stop").onclick=()=>{scanRun++;scanning=false;$("scan-progress").textContent="Scan dihentikan.";$("scan-stop").classList.add("hidden");};
 }
 async function scanSetup(){
   const platform=$("scan-platform").value,user=$("scan-user").value.trim(),limit=+$("scan-limit").value;
@@ -1099,6 +1106,7 @@ async function scanSetup(){
 }
 async function runBrilliantScan(){
   const ctx=await scanSetup();if(!ctx)return;
+  scanning=true;
   const {user,games,run}=ctx;
   const candidates=[];
   games.forEach((g,gi)=>{
@@ -1110,18 +1118,20 @@ async function runBrilliantScan(){
     if(run!==scanRun)return;
     const c=candidates[i];
     $("scan-progress").textContent=`Konfirmasi kandidat ${i+1}/${candidates.length} · ketemu ${found.length} brilliant`;
-    const before=await engineEval(c.fenBefore,15,500);
-    const after=await engineEval(c.fenAfter,15,500);
-    const moverBefore=c.color==="w"?before.cp:-before.cp;
-    const moverAfter=c.color==="w"?after.cp:-after.cp;
+    const before=await analyzeFenQueued(c.fenBefore,15,1,500);
+    const after=await analyzeFenQueued(c.fenAfter,15,1,500);
+    if(!before||!after)continue;
+    const moverBefore=c.color==="w"?before.eval:-before.eval;
+    const moverAfter=c.color==="w"?after.eval:-after.eval;
     const wpBefore=ChessAccuracy.winPct(moverBefore),wpAfter=ChessAccuracy.winPct(moverAfter);
     const wpLoss=Math.max(0,wpBefore-wpAfter);
-    const isBest=before.bestMove&&before.bestMove.from===c.from&&before.bestMove.to===c.to;
+    const isBest=before.bestMoveUci&&before.bestMoveUci.slice(0,2)===c.from&&before.bestMoveUci.slice(2,4)===c.to;
     if((isBest||wpLoss<=1.2)&&wpLoss<=2.5&&moverAfter>=-100&&wpBefore<=93){
       found.push({...c,wpLoss:Math.round(wpLoss*10)/10,evalAfter:moverAfter});
       renderBrilliantResults(found,user);
     }
   }
+  scanning=false;
   $("scan-stop").classList.add("hidden");
   $("scan-progress").textContent=`Selesai: ${found.length} brilliant dari ${games.length} game (${candidates.length} kandidat dicek engine).`;
   if(!found.length)$("scan-results").innerHTML='<div class="sub">Belum ada brilliant terkonfirmasi di rentang ini. Coba rentang lebih besar.</div>';

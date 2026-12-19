@@ -66,6 +66,7 @@
       if (mv.color !== userColor) continue;
 
       const isUnderpromo = !!mv.promotion && mv.promotion !== "q";
+      if (mv.promotion === "q") continue; // promosi queen biasa, bukan pengorbanan
       const movedVal = VAL[mv.promotion || mv.piece];
       if (!isUnderpromo && movedVal < 300) continue;
 
