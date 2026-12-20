@@ -30,7 +30,7 @@
   .btn.primary{background:var(--green);border-color:var(--green);color:#fff}
   main{max-width:1400px;width:100%;margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:18px;align-items:start;flex:1}
   .col{display:flex;flex-direction:column;gap:10px;min-width:0}
-  .col.side{position:sticky;top:72px;max-height:calc(100vh - 88px);overflow:auto;padding-right:2px;scrollbar-width:thin}
+  .col.side{position:sticky;top:72px;max-height:calc(100vh - 88px);overflow:auto;padding-right:8px;scrollbar-width:thin}
   @media(max-width:1020px){
     main{grid-template-columns:1fr;padding:12px}
     .col.side{position:static;max-height:none;overflow:visible}
@@ -531,6 +531,8 @@ function renderMoves(){
   el.querySelectorAll("button").forEach(b=>b.onclick=()=>goTo(+b.dataset.i));
 }
 function renderChart(){
+  $("chart").classList.toggle("hidden",!movesData.length);
+  if(!movesData.length)return;
   const el=$("chart");
   if(!movesData.length){el.innerHTML="";return;}
   const n=movesData.length,y=cp=>96-(Math.max(2,Math.min(98,winPct(cp)))/100)*96;
@@ -1093,9 +1095,9 @@ function renderScanPanel(kind){
     </div>
     <div style="display:grid;grid-template-columns:1fr 1.6fr;gap:8px;margin-top:8px">
       <select id="scan-limit">
-        <option value="30">30 game terakhir</option>
-        <option value="100" selected>100 game terakhir</option>
-        <option value="300">300 game terakhir</option>
+        <option value="30">30 game</option>
+        <option value="100" selected>100 game</option>
+        <option value="300">300 game</option>
       </select>
       <button class="btn primary" id="scan-go">Scan</button>
       <button class="btn hidden" id="scan-stop">Stop</button>
