@@ -686,7 +686,9 @@ async function loadPGN(pgnText,jumpTo=0){
     prevEval=evalAfter;prevBest=nextBest;
     const cpl=Math.max(0,Math.round(mv.color==="w"?evalBefore-evalAfter:evalAfter-evalBefore));
     const isBest=!isBook&&bestBefore&&mv.san===bestBefore.san;
-    const matDiff=(matA[mv.color]-matA[mv.color==="w"?"b":"w"])-(matB[mv.color]-matB[mv.color==="w"?"b":"w"]);
+    const matImm=(matA[mv.color]-matA[mv.color==="w"?"b":"w"])-(matB[mv.color]-matB[mv.color==="w"?"b":"w"]);
+    const seeNet=(mv.captured?PIECE_VAL[mv.captured]:0)-BrilliantFinder.seeGain(chess,mv.to);
+    const matDiff=Math.min(matImm,seeNet);
     const moverAfter=mv.color==="w"?evalAfter:-evalAfter;
     const wpLoss=Math.max(0,winPct(mv.color==="w"?evalBefore:-evalBefore)-winPct(moverAfter));
     const cls=classifyMove({isBook,isBest,cpl,wpLoss,matDiff,moverEvalAfter:moverAfter,
@@ -1136,15 +1138,19 @@ async function runBrilliantScan(){
     if(run!==scanRun)return;
     const c=candidates[i];
     $("scan-progress").textContent=`Konfirmasi kandidat ${i+1}/${candidates.length} · ketemu ${found.length} brilliant`;
-    const before=await analyzeFenQueued(c.fenBefore,15,1,500);
-    const after=await analyzeFenQueued(c.fenAfter,15,1,500);
+    const depth=+$("depth").value;
+    const before=await analyzeFenQueued(c.fenBefore,depth,1);
+    const after=await analyzeFenQueued(c.fenAfter,depth,1);
     if(!before||!after)continue;
     const moverBefore=c.color==="w"?before.eval:-before.eval;
     const moverAfter=c.color==="w"?after.eval:-after.eval;
     const wpBefore=ChessAccuracy.winPct(moverBefore),wpAfter=ChessAccuracy.winPct(moverAfter);
     const wpLoss=Math.max(0,wpBefore-wpAfter);
     const isBest=before.bestMoveUci&&before.bestMoveUci.slice(0,2)===c.from&&before.bestMoveUci.slice(2,4)===c.to;
-    if((isBest||wpLoss<=1.2)&&wpLoss<=2.5&&moverAfter>=-100&&wpBefore<=93){
+    const cls=classifyMove({isBook:false,isBest,cpl:Math.max(0,Math.round(moverBefore-moverAfter)),
+      wpLoss,matDiff:-c.netLoss,moverEvalAfter:moverAfter,
+      captured:c.san.includes("x"),isCheck:c.san.includes("+")});
+    if(cls==="brilliant"&&wpBefore<=93){
       found.push({...c,wpLoss:Math.round(wpLoss*10)/10,evalAfter:moverAfter});
       renderBrilliantResults(found,user);
     }

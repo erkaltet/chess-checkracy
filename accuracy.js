@@ -36,8 +36,8 @@
    */
   function classifyMove(m) {
     let cls;
-    if (m.isBook) cls = "book";
-    else if (m.matDiff <= -200 && m.moverEvalAfter >= 200 && m.wpLoss <= 2) cls = "brilliant";
+    if (m.matDiff <= -200 && m.moverEvalAfter >= 200 && m.wpLoss <= 2) cls = "brilliant";
+    else if (m.isBook) cls = "book";
     else if (m.isBest || m.wpLoss <= 1.2) cls = "best";
     else if (m.wpLoss <= 4) cls = "excellent";
     else if (m.wpLoss <= 8.5) cls = "good";
