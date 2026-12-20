@@ -1,4 +1,4 @@
-# ChessAccuracy Local
+# ChessCheckracy Local
 
 Versi lokal / self-hosted dari ide situs game-review catur: import PGN atau
 username Chess.com / Lichess, lalu Stockfish menganalisis tiap move di browser

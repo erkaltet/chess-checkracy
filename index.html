@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ChessAccuracy</title>
+<title>ChessCheckracy</title>
 <style>
   :root{
     --bg:#262421;--panel:#211f1c;--panel2:#1a1917;--line:#3a3733;--line2:#45433f;
@@ -129,7 +129,7 @@
     <div class="logo">
       <div class="logo-badge">♞</div>
       <div>
-        <h1>ChessAccuracy</h1>
+        <h1>ChessCheckracy</h1>
         <div class="subtitle" id="subtitle">Gratis dan lokal — Stockfish 19 jalan di browser kamu, tanpa server.</div>
       </div>
     </div>
@@ -304,7 +304,7 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const {winPct,classifyMove,playerAccuracy,estRating,lichessGameAccuracy,caps2Accuracy,scale99}=window.ChessAccuracy;
+const {winPct,classifyMove,playerAccuracy,estRating,lichessGameAccuracy,caps2Accuracy,scale99}=window.ChessCheckracy;
 const PIECE_VAL={p:100,n:320,b:330,r:500,q:900,k:0};
 const CLS={
   brilliant:{sym:"!!",label:"Brilliant",color:"#1baca6"},
@@ -1152,7 +1152,7 @@ async function runBrilliantScan(){
     if(!before||!after)continue;
     const moverBefore=c.color==="w"?before.eval:-before.eval;
     const moverAfter=c.color==="w"?after.eval:-after.eval;
-    const wpBefore=ChessAccuracy.winPct(moverBefore),wpAfter=ChessAccuracy.winPct(moverAfter);
+    const wpBefore=ChessCheckracy.winPct(moverBefore),wpAfter=ChessCheckracy.winPct(moverAfter);
     const wpLoss=Math.max(0,wpBefore-wpAfter);
     const isBest=before.bestMoveUci&&before.bestMoveUci.slice(0,2)===c.from&&before.bestMoveUci.slice(2,4)===c.to;
     const cls=classifyMove({isBook:false,isBest,cpl:Math.max(0,Math.round(moverBefore-moverAfter)),
