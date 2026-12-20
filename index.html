@@ -6,28 +6,28 @@
 <title>ChessCheckracy</title>
 <style>
   :root{
-    --bg:#262421;--panel:#211f1c;--panel2:#1a1917;--line:#3a3733;--line2:#45433f;
-    --text:#eaeaea;--muted:#a7a49f;--green:#81b64c;--green2:#95c761;--radius:12px;
+    --bg:#14121f;--panel:#1f1c30;--panel2:#181528;--line:#35304d;--line2:#453f63;
+    --text:#f2effa;--muted:#a9a3c2;--green:#f0b429;--green2:#ffc94d;--radius:16px;
   }
   *{box-sizing:border-box}
-  body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;font-size:14px;line-height:1.45}
+  body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:radial-gradient(1200px 600px at 20% -10%,#2a2145 0%,var(--bg) 55%);color:var(--text);min-height:100vh;display:flex;flex-direction:column;font-size:14px;line-height:1.45}
   button,select,input,textarea{font:inherit;color:inherit}
   button{cursor:pointer}
   select,input[type=text],textarea{background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:9px 10px;font-size:13px;min-width:0}
-  select:focus,input:focus,textarea:focus{outline:2px solid rgba(129,182,76,.55);outline-offset:1px}
+  select:focus,input:focus,textarea:focus{outline:2px solid rgba(240,180,41,.6);outline-offset:1px}
   input[type=checkbox]{accent-color:var(--green);width:16px;height:16px;vertical-align:-3px}
-  header{background:#1e1c1a;border-bottom:1px solid var(--line);padding:10px 16px;position:sticky;top:0;z-index:30}
+  header{background:rgba(20,18,31,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px 16px;position:sticky;top:0;z-index:30}
   .wrap{max-width:1400px;margin:0 auto}
   .hrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
   .logo{display:flex;align-items:center;gap:10px;min-width:0}
-  .logo-badge{width:34px;height:34px;border-radius:9px;background:var(--green);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:19px;flex-shrink:0}
-  h1{font-size:17px;font-weight:800;margin:0;line-height:1.1}
+  .logo-badge{width:34px;height:34px;border-radius:11px;background:linear-gradient(135deg,#f0b429,#e56399);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:19px;flex-shrink:0}
+  h1{font-size:18px;letter-spacing:.02em;font-weight:800;margin:0;line-height:1.1}
   .subtitle{font-size:12px;color:var(--muted);margin-top:2px}
-  .btn{padding:8px 14px;border-radius:8px;font-size:13px;font-weight:700;background:#312e2b;border:1px solid var(--line2);color:var(--text);white-space:nowrap}
+  .btn{padding:8px 14px;border-radius:999px;font-size:13px;font-weight:700;background:#312e2b;border:1px solid var(--line2);color:var(--text);white-space:nowrap}
   .btn:hover{background:#3d3a36}
-  .btn-green{background:var(--green);border-color:var(--green);color:#fff}
+  .btn-green{background:linear-gradient(135deg,#f0b429,#f08c29);border-color:transparent;color:#241a05}
   .btn-green:hover{background:var(--green2)}
-  .btn.primary{background:var(--green);border-color:var(--green);color:#fff}
+  .btn.primary{background:linear-gradient(135deg,#f0b429,#f08c29);border-color:transparent;color:#241a05}
   main{max-width:1400px;width:100%;margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:18px;align-items:start;flex:1}
   .col{display:flex;flex-direction:column;gap:10px;min-width:0}
   .col.side{position:sticky;top:72px;height:calc(100vh - 88px);overflow:hidden;padding-right:2px}
@@ -56,9 +56,9 @@
   @media(max-width:1020px){.boardbox{max-width:100%}}
   #board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);aspect-ratio:1;position:relative;user-select:none;touch-action:none}
   .sq{display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer}
-  .sq.light{background:#eeeed2;color:#769656}.sq.dark{background:#769656;color:#eeeed2}
-  .sq.hl{box-shadow:inset 0 0 0 999px rgba(246,246,105,.55)}
-  .sq.sel{box-shadow:inset 0 0 0 999px rgba(129,182,76,.55)}
+  .sq.light{background:#f2e6cf;color:#8a6d9e}.sq.dark{background:#8a6d9e;color:#f2e6cf}
+  .sq.hl{box-shadow:inset 0 0 0 999px rgba(240,180,41,.5)}
+  .sq.sel{box-shadow:inset 0 0 0 999px rgba(139,124,246,.6)}
   .sq.premove{box-shadow:inset 0 0 0 999px rgba(235,97,80,.55)}
   .sq img{width:88%;height:88%;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.28))}
   .coord{position:absolute;font-size:11px;font-weight:700;left:3px;top:2px}
@@ -70,17 +70,17 @@
   .controls{display:flex;gap:8px;align-items:center}
   .controls .btn{flex:1;padding:10px 6px;font-size:15px}
   .controls label{flex:1.4;text-align:center;font-size:13px}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px;min-width:0}
+  .card{background:linear-gradient(180deg,#221e36,var(--panel));box-shadow:0 10px 28px rgba(0,0,0,.35);border:1px solid var(--line);border-radius:var(--radius);padding:14px;min-width:0}
   .card h2{font-size:12px;margin:0 0 10px;text-transform:uppercase;letter-spacing:.06em;color:#c9c6c1}
   .muted{color:var(--muted);font-size:13px;overflow-wrap:break-word}
   .err{color:#fa7769}
   .tabs{display:flex;border-bottom:1px solid var(--line);margin:-14px -14px 12px}
   .tabs button{flex:1;padding:12px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;background:transparent;border:none;color:var(--muted);border-bottom:2px solid transparent}
-  .tabs button.active{color:#fff;border-bottom-color:var(--green);background:#2a2825}
+  .tabs button.active{color:#fff;border-bottom-color:var(--green);background:#2a2545}
   .badge{display:inline-flex;align-items:center;gap:3px;min-width:20px;justify-content:center;border-radius:999px;color:#fff;font-size:11px;font-weight:800;padding:2px 6px}
   #moves{max-height:340px;overflow:auto;display:grid;grid-template-columns:44px 1fr 1fr;gap:3px;font-size:14px}
   #moves button{text-align:left;padding:6px 8px;border:none;background:transparent;color:#d4d1cc;border-radius:6px;font-weight:600}
-  #moves button:hover{background:#312e2b}#moves button.cur{background:rgba(129,182,76,.28);color:#fff}
+  #moves button:hover{background:#312e2b}#moves button.cur{background:rgba(240,180,41,.25);color:#fff}
   #chart{width:100%;height:84px;background:#242220;border-radius:8px;cursor:pointer}
   .sumgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center}
   .sumbox{background:#1e1c1a;border:1px solid var(--line);border-radius:var(--radius);padding:10px}
@@ -88,11 +88,11 @@
   table{width:100%;border-collapse:collapse;font-size:13px}
   td{padding:4px 8px}tr td:nth-child(2),tr td:nth-child(3){text-align:center;font-weight:800;color:#fff}
   .hubtabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-  .hubtabs button{padding:9px 2px;border-radius:10px;background:#312e2b;border:1px solid var(--line2);color:var(--text);font-weight:700;font-size:12px;white-space:nowrap;overflow:hidden}
+  .hubtabs button{padding:9px 2px;border-radius:999px;background:#312e2b;border:1px solid var(--line2);color:var(--text);font-weight:700;font-size:12px;white-space:nowrap;overflow:hidden}
   .hubtabs button:hover{border-color:var(--green)}
-  .hubtabs button.active{background:var(--green);border-color:var(--green);color:#fff}
+  .hubtabs button.active{background:linear-gradient(135deg,#f0b429,#f08c29);border-color:transparent;color:#241a05}
   .item{width:100%;text-align:left;padding:11px 14px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);color:var(--text);margin-bottom:8px}
-  .item:hover{border-color:rgba(129,182,76,.6);background:#242220}
+  .item:hover{border-color:rgba(240,180,41,.6);background:#241f3d}
   .item b{color:#fff}.item .sub{font-size:12px;color:var(--muted);margin-top:2px;overflow-wrap:break-word}
   .sub{font-size:12px;color:var(--muted);overflow-wrap:break-word}
   .botrow{display:flex;align-items:center;gap:12px}
@@ -170,8 +170,6 @@
             <div class="muted" id="res-sub" style="margin-bottom:14px">By Checkmate</div>
             <button class="btn btn-green" id="btn-res-review" style="width:100%;padding:11px;margin-bottom:8px">★ Game Review</button>
             <div class="row">
-              <button class="btn" id="btn-res-new" style="flex:1">New Bot</button>
-              <button class="btn" id="btn-res-rematch" style="flex:1">Rematch</button>
             </div>
           </div>
         </div>
@@ -206,7 +204,7 @@
         <h2 style="margin:0" id="move-title">Starting Position</h2>
         <span id="move-badge"></span>
       </div>
-      <div class="muted" id="move-info" style="margin-top:8px">Klik <b>+ Import Game</b> (PGN, Chess.com, atau Lichess) untuk mulai review Stockfish, atau pilih <b>Puzzles / Courses / Play Bots</b>.</div>
+      <div class="muted" id="move-info" style="margin-top:8px">Klik <b>+ Import Game</b> (PGN, Chess.com, atau Lichess) untuk mulai review Stockfish, atau pilih <b>Puzzles / Courses / Brilliant</b>.</div>
       <div class="muted" id="best-row" style="margin-top:6px"></div>
       <div class="row" style="margin-top:10px">
         <button class="btn" id="btn-explore-pos">🔭 Explore posisi ini</button>
@@ -258,7 +256,6 @@
     <div class="hubtabs" id="hub-tabs">
       <button data-hub="puzzles">🧩 Puzzles</button>
       <button data-hub="courses">📚 Courses</button>
-      <button data-hub="bots">🤖 Play Bots</button>
       <button data-hub="brilliant">✨ Brilliant</button>
       <button data-hub="stats">📊 Stats</button>
       <button data-hub="explorer">🔭 Explorer</button>
@@ -345,13 +342,6 @@ const COURSES=[
   {title:"Ruy Lopez",tag:"Opening",desc:"Opening klasik berebut kontrol e5.",pgn:'[Event "Course: Ruy Lopez"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7'},
   {title:"Sicilian Najdorf",tag:"Opening",desc:"Pertahanan counterattacking lawan 1.e4.",pgn:'[Event "Course: Sicilian"]\n\n1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6'},
   {title:"London System",tag:"System",desc:"Setup piramida solid lawan hampir semua jawaban.",pgn:'[Event "Course: London"]\n\n1. d4 d5 2. Bf4 Nf6 3. e3 e6 4. Nf3 Bd6 5. Bg3 O-O'}
-];
-const BOTS=[
-  {name:"Imut Rizzman",elo:250,depth:1,color:"#a88865",desc:"Bot pemula ramah. Tahu opening dasar."},
-  {name:"Mas Gatot",elo:750,depth:3,color:"#95b776",desc:"Tahu opening dasar dan capture."},
-  {name:"Mas Rusdi",elo:1200,depth:6,color:"#5c8bb0",desc:"Pemain klub solid, menghukum blunder."},
-  {name:"Mayjem Fuad",elo:1800,depth:10,color:"#e58f2a",desc:"Taktis tajam, kalkulasi kuat."},
-  {name:"Ambatron",elo:2400,depth:16,color:"#fa412d",desc:"Engine kejam rating tinggi."}
 ];
 
 /* ===== Stockfish 19 Lite NNUE (lokal) ===== */
@@ -497,8 +487,8 @@ function renderBoard(){
     const[x1,y1]=xy(mv.bestMove.from),[x2,y2]=xy(mv.bestMove.to);
     html+=`<svg id="arrow" viewBox="0 0 100 100" preserveAspectRatio="none">
       <defs><marker id="ah" markerWidth="4" markerHeight="4" refX="2.5" refY="2" orient="auto">
-      <path d="M0,0 L4,2 L0,4 z" fill="rgba(129,182,76,.9)"/></marker></defs>
-      <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(129,182,76,.85)" stroke-width="2.2" marker-end="url(#ah)"/></svg>`;
+      <path d="M0,0 L4,2 L0,4 z" fill="rgba(240,180,41,.9)"/></marker></defs>
+      <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(240,180,41,.85)" stroke-width="2.2" marker-end="url(#ah)"/></svg>`;
   }
   el.innerHTML=html;
   el.querySelectorAll(".sq").forEach(s=>{
@@ -547,7 +537,7 @@ function renderChart(){
   const cx=currentIdx>0?(currentIdx-1)/Math.max(1,n-1)*400:0;
   el.innerHTML=`<line x1="0" y1="48" x2="400" y2="48" stroke="#45433f" stroke-dasharray="3,3"/>
     <polygon points="0,96 0,${y(0)} ${pts} 400,96" fill="#f0f0f0" fill-opacity="0.18"/>
-    <polyline points="${pts}" fill="none" stroke="#81b64c" stroke-width="2"/>
+    <polyline points="${pts}" fill="none" stroke="#f0b429" stroke-width="2"/>
     <line x1="${cx}" y1="0" x2="${cx}" y2="96" stroke="#f7c045" stroke-width="2"/>`;
 }
 $("chart").onclick=e=>{
@@ -561,15 +551,15 @@ function goTo(idx){
   if(!mv){
     $("move-title").textContent="Starting Position";
     $("move-badge").innerHTML="";
-    $("move-info").innerHTML=movesData.length?"Posisi awal. Pakai ▶ atau klik move.":"Klik <b>+ Import Game</b> (PGN, Chess.com, atau Lichess) untuk mulai review Stockfish, atau pilih <b>Puzzles / Courses / Play Bots</b>.";
+    $("move-info").innerHTML=movesData.length?"Posisi awal. Pakai ▶ atau klik move.":"Klik <b>+ Import Game</b> (PGN, Chess.com, atau Lichess) untuk mulai review Stockfish, atau pilih <b>Puzzles / Courses / Brilliant</b>.";
     $("best-row").textContent="";
   }else{
     $("move-title").textContent=`${mv.moveNum}.${mv.color==="b"?"..":""} ${mv.san}`;
     $("move-badge").innerHTML=`<span class="badge" style="background:${CLS[mv.cls].color}">${CLS[mv.cls].sym} ${CLS[mv.cls].label}</span>`;
-    $("move-info").innerHTML=(mv.opening?`Opening: <b style="color:#81b64c">${esc(mv.opening)}</b><br>`:"")
+    $("move-info").innerHTML=(mv.opening?`Opening: <b style="color:#f0b429">${esc(mv.opening)}</b><br>`:"")
       +`${CLS[mv.cls].label} move (${esc(mv.san)}) · Eval ${(mv.evalAfter/100).toFixed(2)} · CPL ${mv.cpl}`;
     $("best-row").innerHTML=(mv.bestMove&&mv.bestMove.san!==mv.san)
-      ?`Best move: <b style="color:#81b64c">${esc(mv.bestMove.san)}</b>`:"";
+      ?`Best move: <b style="color:#f0b429">${esc(mv.bestMove.san)}</b>`:"";
     const coach={
       brilliant:"Pengorbanan yang benar — materi dikasih, posisi tetap unggul. Ini yang dicari Brilliant Finder.",
       great:"Move penentu yang mengubah arah game.",
@@ -624,7 +614,7 @@ function pvToSan(fen,uciMoves){
   }catch(e){return uciMoves;}
 }
 function scheduleLiveLines(){
-  if(analyzing||scanning||mode==="bot")return;
+  if(analyzing||scanning)return;
   clearTimeout(liveTimer);
   const run=++liveRun,fen=boardFen();
   $("engine-status").textContent="Analyzing…";
@@ -641,7 +631,7 @@ function scheduleLiveLines(){
       if(!d||!d.pv.length) return `<div class="engline"><span class="engscore">--</span><span class="muted" style="width:36px">${labels[i-1]}</span><span class="muted">--</span></div>`;
       const score=d.isMate?((d.mateVal>=0?"+M":"-M")+Math.abs(d.mateVal)):(d.eval>=0?"+":"")+(d.eval/100).toFixed(1);
       const sans=pvToSan(fen,d.pv);
-      return `<div class="engline"><span class="engscore ${d.eval>=0?"pos":"neg"}">${score}</span><span style="width:36px;font-weight:700;color:${i===1?"#81b64c":"#9b9894"}">${labels[i-1]}</span><span><b style="color:#fff">${esc(sans[0]||"--")}</b> <span class="muted">${esc(sans.slice(1).join(" "))}</span></span></div>`;
+      return `<div class="engline"><span class="engscore ${d.eval>=0?"pos":"neg"}">${score}</span><span style="width:36px;font-weight:700;color:${i===1?"#f0b429":"#9b9894"}">${labels[i-1]}</span><span><b style="color:#fff">${esc(sans[0]||"--")}</b> <span class="muted">${esc(sans.slice(1).join(" "))}</span></span></div>`;
     }).join("");
     $("engine-status").textContent="Live";
   },250);
@@ -777,28 +767,13 @@ function openHub(kind){
     body.querySelectorAll("[data-puzzle]").forEach(b=>b.onclick=()=>startPuzzle(+b.dataset.puzzle));
   }else if(kind==="courses"){
     $("hub-title").textContent="📚 Courses";
-    body.innerHTML=COURSES.map((c,i)=>`<button class="item" data-course="${i}"><b>${esc(c.title)}</b> <span class="badge" style="background:#81b64c">${esc(c.tag)}</span><div class="sub">${esc(c.desc)}</div></button>`).join("");
+    body.innerHTML=COURSES.map((c,i)=>`<button class="item" data-course="${i}"><b>${esc(c.title)}</b> <span class="badge" style="background:#f0b429">${esc(c.tag)}</span><div class="sub">${esc(c.desc)}</div></button>`).join("");
     body.querySelectorAll("[data-course]").forEach(b=>b.onclick=()=>loadPGN(COURSES[+b.dataset.course].pgn));
   }else if(kind==="brilliant"){renderScanPanel("brilliant");
   }else if(kind==="stats"){renderScanPanel("stats");
   }else if(kind==="explorer"){renderExplorer();
   }else if(kind==="daily"){renderDaily();
   }else if(kind==="retry"){renderRetry();
-  }else{
-    $("hub-title").textContent="🤖 Play Bots";
-    body.innerHTML=BOTS.map((b,i)=>`
-      <button class="item" data-bot="${i}"><span class="botrow">
-        <span class="botava" style="background:${b.color}">${esc(b.name.split(" ").map(x=>x[0]).join(""))}</span>
-        <span><b>${esc(b.name)}</b> <span class="muted">(${b.elo})</span><div class="sub">${esc(b.desc)}</div></span>
-      </span></button>`).join("")
-      +`<div class="row" style="margin-top:6px">
-          <span class="muted">Main sebagai:</span>
-          <button class="btn" id="cfg-w">⚪ White</button>
-          <button class="btn" id="cfg-b">⚫ Black</button>
-        </div>`;
-    body.querySelectorAll("[data-bot]").forEach(b=>b.onclick=()=>startBot(+b.dataset.bot));
-    $("cfg-w").onclick=()=>{playerColor="w";toast("Main Putih");};
-    $("cfg-b").onclick=()=>{playerColor="b";toast("Main Hitam");};
   }
 }
 function startPuzzle(i){
@@ -817,70 +792,6 @@ function startPuzzle(i){
   $("best-row").textContent="";
   renderBoard();renderMoves();renderChart();
 }
-function startBot(i){
-  runId++;stopAuto();mode="bot";activePuzzle=null;
-  activeBot=BOTS[i];
-  game=new Chess();flipped=playerColor==="b";
-  selected=null;legalTargets=[];premove=null;botThinking=false;
-  meta={white:playerColor==="w"?"Kamu":activeBot.name,black:playerColor==="b"?"Kamu":activeBot.name,
-        whiteElo:playerColor==="w"?"":activeBot.elo,blackElo:playerColor==="b"?"":activeBot.elo};
-  accW=accB=estW=estB=null;movesData=[];fens=[game.fen()];
-  $("btn-back").classList.remove("hidden");
-  $("result-overlay").classList.remove("open");
-  $("move-title").textContent="🤖 vs "+activeBot.name;
-  $("move-badge").innerHTML="";
-  $("move-info").textContent=activeBot.desc+" Klik atau drag bidak. Premove bisa saat bot mikir.";
-  $("best-row").textContent="";
-  renderBoard();renderMoves();renderChart();
-  if(playerColor==="b")botReply();
-}
-async function botReply(){
-  if(!game||game.game_over())return showBotResult();
-  botThinking=true;
-  $("move-info").textContent=activeBot.name+" mikir…";
-  const ok=await initStockfish();
-  let uci=null;
-  if(ok){const r=await analyzeFen(game.fen(),activeBot.depth,1,activeBot.depth<=3?250:700);uci=r&&r.bestMoveUci;}
-  if(mode!=="bot"||!game)return;
-  let m=null;
-  if(uci)m=game.move({from:uci.slice(0,2),to:uci.slice(2,4),promotion:uci[4]||"q"});
-  if(!m){const b=bestMoveSimple(game.fen());if(b)m=game.move(b);}
-  botThinking=false;
-  if(m)sfxMove(!!m.captured);
-  renderBoard();
-  if(game.game_over())return showBotResult();
-  $("move-info").textContent="Giliran kamu.";
-  if(premove){
-    const pm=premove;premove=null;
-    const mm=game.move({from:pm.from,to:pm.to,promotion:"q"});
-    if(mm){sfxMove(!!mm.captured);renderBoard();
-      if(game.game_over())return showBotResult();
-      return botReply();}
-    renderBoard();
-  }
-}
-function showBotResult(){
-  if(mode!=="bot"||!game||!game.game_over())return;
-  const mate=game.in_checkmate();
-  const playerWon=mate&&game.turn()!==playerColor;
-  $("res-icon").textContent=mate?(playerWon?"🏆":"💀"):"🤝";
-  $("res-title").textContent=mate?(playerWon?"You Won!":"You Lost"):"Draw";
-  $("res-sub").textContent=mate?"By Checkmate":"By draw / stalemate";
-  $("result-overlay").classList.add("open");
-  playTone(playerWon?880:220,0.25);
-}
-$("btn-res-review").onclick=()=>{
-  $("result-overlay").classList.remove("open");
-  if(game)loadPGN(game.pgn());
-};
-$("btn-res-rematch").onclick=()=>{
-  $("result-overlay").classList.remove("open");
-  if(activeBot)startBot(BOTS.indexOf(activeBot));
-};
-$("btn-res-new").onclick=()=>{
-  $("result-overlay").classList.remove("open");
-  openHub("bots");
-};
 $("btn-back").onclick=()=>{
   runId++;stopAuto();mode="home";game=null;activeBot=null;activePuzzle=null;
   selected=null;legalTargets=[];premove=null;movesData=[];fens=[new Chess().fen()];currentIdx=0;
@@ -897,7 +808,7 @@ function onPointerDown(e,sq){
   if(!game)return;
   const p=game.get(sq);
   const effColor=mode==="explore"?game.turn():playerColor;
-  if(p&&p.color===effColor&&(mode==="puzzle"||mode==="bot"||mode==="explore"||mode==="retry")){
+  if(p&&p.color===effColor&&(mode==="puzzle"||mode==="explore"||mode==="retry")){
     dragFrom=sq;dragMoved=false;
     const ghost=$("drag-ghost");
     ghost.src=`vendor/pieces/${p.color}${p.type.toUpperCase()}.svg`;
@@ -941,29 +852,10 @@ function onSquare(sq){
     else{selected=null;legalTargets=[];}
     renderBoard();return;
   }
-  if(mode==="bot"&&game.turn()!==playerColor){
-    // premove
-    if(selected&&legalTargets.includes(sq)){
-      premove={from:selected,to:sq};selected=null;legalTargets=[];renderBoard();return;
-    }
-    const p=game.get(sq);
-    if(p&&p.color===playerColor){
-      selected=sq;
-      // target premove: semua kotak yang mungkin secara geometris — pakai legal dari posisi dibalik giliran tidak bisa,
-      // jadi izinkan semua kotak selain asal
-      legalTargets=[];
-      for(const f of "abcdefgh")for(let r=1;r<=8;r++)if(f+r!==sq)legalTargets.push(f+r);
-    }else{selected=null;legalTargets=[];premove=null;}
-    renderBoard();return;
-  }
   if(game.game_over())return;
   if(selected&&legalTargets.includes(sq)){
     const from=selected;selected=null;legalTargets=[];
     if(mode==="puzzle"||mode==="retry")return puzzleMove(from,sq);
-    const m=game.move({from,to:sq,promotion:"q"});
-    if(m){sfxMove(!!m.captured);renderBoard();
-      if(game.game_over())return showBotResult();
-      botReply();}
     return;
   }
   const p=game.get(sq);
@@ -988,7 +880,7 @@ function puzzleMove(from,to){
   if(puzzleStep>=activePuzzle.solution.length){
     {const r=Math.max(100,(+localStorage.getItem("cc-puzzle-rating")||1200)+(puzzleWrong===0?10:puzzleWrong<3?5:-5));
       localStorage.setItem("cc-puzzle-rating",r);
-      $("move-info").innerHTML=`<b style="color:#81b64c">Puzzle selesai!</b> Salah ${puzzleWrong}×. Rating puzzle: ${r}`;}
+      $("move-info").innerHTML=`<b style="color:#f0b429">Puzzle selesai!</b> Salah ${puzzleWrong}×. Rating puzzle: ${r}`;}
     playTone(880,0.25);return;
   }
   setTimeout(()=>{
@@ -999,7 +891,7 @@ function puzzleMove(from,to){
     if(puzzleStep>=activePuzzle.solution.length)
       {const r=Math.max(100,(+localStorage.getItem("cc-puzzle-rating")||1200)+(puzzleWrong===0?10:puzzleWrong<3?5:-5));
       localStorage.setItem("cc-puzzle-rating",r);
-      $("move-info").innerHTML=`<b style="color:#81b64c">Puzzle selesai!</b> Salah ${puzzleWrong}×. Rating puzzle: ${r}`;}
+      $("move-info").innerHTML=`<b style="color:#f0b429">Puzzle selesai!</b> Salah ${puzzleWrong}×. Rating puzzle: ${r}`;}
   },450);
 }
 
