@@ -1152,7 +1152,7 @@ async function runBrilliantScan(){
     if(!before||!after)continue;
     const moverBefore=c.color==="w"?before.eval:-before.eval;
     const moverAfter=c.color==="w"?after.eval:-after.eval;
-    const wpBefore=ChessAccuracy.winPct(moverBefore),wpAfter=ChessCheckracy.winPct(moverAfter);
+    const wpBefore=ChessAccuracy.winPct(moverBefore),wpAfter=ChessAccuracy.winPct(moverAfter);
     const wpLoss=Math.max(0,wpBefore-wpAfter);
     const isBest=before.bestMoveUci&&before.bestMoveUci.slice(0,2)===c.from&&before.bestMoveUci.slice(2,4)===c.to;
     const cls=classifyMove({isBook:false,isBest,cpl:Math.max(0,Math.round(moverBefore-moverAfter)),
