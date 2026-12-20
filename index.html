@@ -30,10 +30,14 @@
   .btn.primary{background:var(--green);border-color:var(--green);color:#fff}
   main{max-width:1400px;width:100%;margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:18px;align-items:start;flex:1}
   .col{display:flex;flex-direction:column;gap:10px;min-width:0}
-  .col.side{position:sticky;top:72px;max-height:calc(100vh - 88px);overflow:auto;padding-right:8px;scrollbar-width:thin}
+  .col.side{position:sticky;top:72px;height:calc(100vh - 88px);overflow:hidden;padding-right:2px}
+  .col.side .card{flex-shrink:0}
+  #review-card{flex:1;min-height:0;overflow:auto;scrollbar-width:thin}
+  #hub-panel{max-height:46%;overflow:auto;scrollbar-width:thin}
   @media(max-width:1020px){
     main{grid-template-columns:1fr;padding:12px}
-    .col.side{position:static;max-height:none;overflow:visible}
+    .col.side{position:static;height:auto;overflow:visible}
+    #review-card,#hub-panel{max-height:none;overflow:visible}
     .subtitle{display:none}
   }
   .playerbar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:7px 12px}
@@ -48,7 +52,7 @@
   .evalwrap{width:22px;background:#403d39;border-radius:7px;overflow:hidden;position:relative;flex-shrink:0;border:1px solid var(--line)}
   .evalfill{position:absolute;bottom:0;left:0;right:0;background:#f0f0f0;transition:height .35s}
   .evalscore{position:absolute;left:0;right:0;text-align:center;font-size:9px;font-weight:800;z-index:2}
-  .boardbox{flex:1;max-width:min(720px,calc(100vh - 280px));min-width:280px;border-radius:var(--radius);overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.45);border:2px solid var(--line);position:relative}
+  .boardbox{flex:1;max-width:min(780px,calc(100vh - 212px));min-width:280px;border-radius:var(--radius);overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.45);border:2px solid var(--line);position:relative}
   @media(max-width:1020px){.boardbox{max-width:100%}}
   #board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);aspect-ratio:1;position:relative;user-select:none;touch-action:none}
   .sq{display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer}
@@ -59,6 +63,7 @@
   .sq img{width:88%;height:88%;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.28))}
   .coord{position:absolute;font-size:11px;font-weight:700;left:3px;top:2px}
   .coord.file{left:auto;right:3px;top:auto;bottom:2px}
+  .sqbadge{position:absolute;top:2px;right:2px;z-index:4;min-width:22px;height:22px;padding:0 4px;border-radius:999px;color:#fff;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.4);border:2px solid rgba(255,255,255,.85)}
   .dot{position:absolute;width:26%;height:26%;border-radius:50%;background:rgba(20,40,10,.28);pointer-events:none;z-index:2}
   #arrow{position:absolute;inset:0;pointer-events:none;z-index:3;width:100%;height:100%}
   #drag-ghost{position:fixed;width:68px;height:68px;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);filter:drop-shadow(0 8px 14px rgba(0,0,0,.45));display:none}
@@ -185,10 +190,11 @@
     </div>
 
     <div class="controls">
-      <button class="btn" id="btn-start">⏮</button>
-      <button class="btn" id="btn-prev">◀</button>
-      <button class="btn" id="btn-play">▶</button>
-      <button class="btn" id="btn-next">▶|</button>
+      <button class="btn" id="btn-start" title="Move pertama">|◀</button>
+      <button class="btn" id="btn-prev" title="Move sebelumnya">◀</button>
+      <button class="btn" id="btn-play" title="Putar otomatis">▶ Auto</button>
+      <button class="btn" id="btn-next" title="Move berikutnya">▶</button>
+      <button class="btn" id="btn-end" title="Move terakhir">▶|</button>
       <label class="muted" style="flex:1;text-align:center"><input type="checkbox" id="chk-arrow" checked> Best arrow</label>
     </div>
 
@@ -481,8 +487,9 @@ function renderBoard(){
     const coord=(c===0?`<span class="coord">${8-rr}</span>`:"")
       +(r===7?`<span class="coord file">${"abcdefgh"[cc]}</span>`:"");
     const dot=legalTargets.includes(sq)?'<span class="dot"></span>':"";
+    const badge=(mv&&mv.to===sq)?`<span class="sqbadge" style="background:${CLS[mv.cls].color}" title="${CLS[mv.cls].label}">${CLS[mv.cls].sym}</span>`:"";
     const img=p?`<img src="vendor/pieces/${p.color}${p.type.toUpperCase()}.svg" alt="">`:"";
-    html+=`<div class="sq ${cls}" data-sq="${sq}">${coord}${dot}${img}</div>`;
+    html+=`<div class="sq ${cls}" data-sq="${sq}">${coord}${dot}${img}${badge}</div>`;
   }
   if(mv&&mv.bestMove&&$("chk-arrow").checked&&mv.bestMove.from!==mv.from){
     const xy=sq=>{let x="abcdefgh".indexOf(sq[0]),y=8-parseInt(sq[1],10);
@@ -997,17 +1004,18 @@ function puzzleMove(from,to){
 }
 
 /* ===== Navigasi & lain-lain ===== */
-function stopAuto(){if(autoTimer){clearInterval(autoTimer);autoTimer=null;}$("btn-play").textContent="▶";}
+function stopAuto(){if(autoTimer){clearInterval(autoTimer);autoTimer=null;}$("btn-play").textContent="▶ Auto";}
 $("btn-start").onclick=()=>goTo(0);
 $("btn-prev").onclick=()=>goTo(currentIdx-1);
 $("btn-next").onclick=()=>goTo(currentIdx+1);
+$("btn-end").onclick=()=>goTo(movesData.length);
 $("btn-flip").onclick=()=>{flipped=!flipped;renderBoard();};
 $("chk-arrow").onchange=renderBoard;
 $("btn-play").onclick=()=>{
   if(autoTimer)return stopAuto();
   if(!movesData.length)return;
   if(currentIdx>=movesData.length)goTo(0);
-  $("btn-play").textContent="⏸";
+  $("btn-play").textContent="⏸ Auto";
   autoTimer=setInterval(()=>currentIdx<movesData.length?goTo(currentIdx+1):stopAuto(),900);
 };
 $("tab-summary").onclick=()=>switchTab(true);
